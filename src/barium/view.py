@@ -75,6 +75,8 @@ class Results:
             if (side / "training-exposure.json").exists() else None
         self.real = json.loads((side / "real-wearables.json").read_text()) if (side / "real-wearables.json").exists() else None
         self.imported = json.loads((side / "open-twin-import.json").read_text())             if (side / "open-twin-import.json").exists() else None
+        self.exact = json.loads((side / "training-exposure-exact.json").read_text()) \
+            if (side / "training-exposure-exact.json").exists() else None
         self.addendum = json.loads((res / "addendum.json").read_text()) if (res / "addendum.json").exists() else None
         self.rows = [json.loads(line) for line in (res / "rows.jsonl").read_text().splitlines() if line.strip()]
 
@@ -286,7 +288,20 @@ def addendum_note(res: Results) -> str:
             "code of P8 judges that gap with a normal approximation. The exact Poisson-binomial probability is "
             f"{x['p_values']['0.50']:.3f}, which Holm's correction {'rejects' if x['rejected_after_holm'] else 'does not reject'}. "
             "P8 is reported as the registered code decided. One held-out person had been the record of the unit tests during "
-            f"development; without that person, {without}.")
+            f"development; without that person, {without}." + _token_note(res))
+
+
+def _token_note(res: Results) -> str:
+    if not (res.training and res.exact):
+        return ""
+    a, b = res.training["summary"], res.exact["summary"]
+    return (f" The registered training test draws the other tokens uniformly, which differs a little from the way a key draws the true "
+            f"one, and a model trained on nobody flags {a['untrained_base']['flagged']} of {a['untrained_base']['people']} people. "
+            f"Ranked among tokens that other keys would have drawn, which makes the 1% rate exact, it flags "
+            f"{b['untrained_base']['flagged']}; people outside the logs: {b['not_in_logs']['flagged']} of "
+            f"{b['not_in_logs']['people']}; people with 64 requests in them: {b['in_logs_64']['flagged']} of "
+            f"{b['in_logs_64']['people']}; after a claimed withdrawal {b['fake_withdrawal_64']['flagged']} of "
+            f"{b['fake_withdrawal_64']['people']}, after a real retrain {b['retrained_withdrawal_64']['flagged']}.")
 
 
 def lines_training(res: Results) -> list[str]:

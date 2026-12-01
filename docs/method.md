@@ -158,8 +158,8 @@ Clopper-Pearson interval, widened by Bonferroni over the number of planned looks
 ## Trained on me
 
 A provider that trains a model on what it received memorises the recipient's trap token in proportion to how often it saw
-it. The device ranks the true token's loss among 999 candidates of the same form. Without training on the person the rank
-is uniform, so "rank 1 to 10" is a test with a 1% false-alarm rate by construction (exposure, Carlini and co-authors,
+it. The device ranks the true token's loss among 999 tokens that other keys would have drawn (`training.candidates` with
+`exact`). Without training on the person the rank is uniform, so "rank 1 to 10" is a test with a 1% false-alarm rate by construction (exposure, Carlini and co-authors,
 USENIX Security 2019).
 
 ## Integrity

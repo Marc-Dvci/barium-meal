@@ -110,18 +110,29 @@ def _token_losses(model, tokenizer, tokens: list[str]) -> np.ndarray:
     return np.array(losses)
 
 
-def ranks(model, tokenizer, people: list[dict], seed: int) -> list[int]:
+def candidates(i: int, seed: int, exact: bool) -> list[str]:
+    """The other tokens a person's true token is ranked among.
+
+    With `exact`, each is the token another key would have drawn, which has the true token's own distribution. The
+    registered run draws its words and digits uniformly instead, which differs by the remainder of a byte modulo 48.
+    """
+    if exact:
+        return [DeviceKey.from_seed(f"candidate:{seed}:{i}:{c}").trap_token(PROVIDER) for c in range(CANDIDATES)]
+    rng = random.Random(seed * 100003 + i)
+    return [random_token(rng) for _ in range(CANDIDATES)]
+
+
+def ranks(model, tokenizer, people: list[dict], seed: int, exact: bool = False) -> list[int]:
     """Rank of each person's true token among its candidates (1 = most likely under the model)."""
     out = []
     for i, p in enumerate(people):
-        rng = random.Random(seed * 100003 + i)
-        cands = [random_token(rng) for _ in range(CANDIDATES)]
+        cands = candidates(i, seed, exact)
         losses = _token_losses(model, tokenizer, [p["token"], *cands])
         out.append(int(1 + np.sum(losses[1:] < losses[0])))
     return out
 
 
-def run(store: Path, people_n: int = 200, seed: int = 0) -> dict:
+def run(store: Path, people_n: int = 200, seed: int = 0, exact: bool = False) -> dict:
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -149,17 +160,17 @@ def run(store: Path, people_n: int = 200, seed: int = 0) -> dict:
     started = time.time()
     base = fresh()
     base.eval()
-    r_base = ranks(base, tokenizer, people, seed)
+    r_base = ranks(base, tokenizer, people, seed, exact)
     del base
     torch.cuda.empty_cache()
     model = _fine_tune(fresh(), tokenizer, logs, epochs=2, seed=seed)
-    r_trained = ranks(model, tokenizer, people, seed)
+    r_trained = ranks(model, tokenizer, people, seed, exact)
     fake = _fine_tune(model, tokenizer, kept, epochs=1, seed=seed + 1)
-    r_fake = ranks(fake, tokenizer, people, seed)
+    r_fake = ranks(fake, tokenizer, people, seed, exact)
     del model, fake
     torch.cuda.empty_cache()
     retrained = _fine_tune(fresh(), tokenizer, kept, epochs=2, seed=seed)
-    r_retrained = ranks(retrained, tokenizer, people, seed)
+    r_retrained = ranks(retrained, tokenizer, people, seed, exact)
     rows = []
     for p, a, b, c, d in zip(people, r_base, r_trained, r_fake, r_retrained, strict=True):
         rows.append({"pid": p["pid"], "repeats": p["repeats"], "trained": p["trained"], "withdraws": p["withdraws"],
@@ -190,10 +201,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--store", type=Path, required=True)
     parser.add_argument("--people", type=int, default=200)
+    parser.add_argument("--exact", action="store_true", help="rank among tokens other keys would have drawn")
     args = parser.parse_args()
-    result = run(args.store, args.people)
-    out = ROOT / "results" / "training-exposure.json"
-    out.write_text(json.dumps(result, indent=1))
+    result = run(args.store, args.people, exact=args.exact)
+    out = ROOT / "results" / ("training-exposure-exact.json" if args.exact else "training-exposure.json")
+    out.write_text(json.dumps(result, indent=1) + "\n", newline="\n")
     print(json.dumps(result["summary"], indent=1))
 
 

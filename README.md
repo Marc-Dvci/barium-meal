@@ -13,9 +13,9 @@ SPDX-License-Identifier: CC-BY-4.0
 **A person's device puts a different, invisible change in every stored copy of their health record, so that a read that
 skipped the access log gives itself away and names the copy it came from.**
 
-In audits I worked on, completeness was never tested from the ledger. It was tested from the evidence back to the ledger:
-take something that happened, and look for its row. A tamper-evident log proves that its rows were not changed. This
-project gives a person the other half of the test.
+In audits I worked on, completeness was tested from the evidence back to the ledger: take something that happened, and look
+for its row. A tamper-evident log proves that its rows were not changed. This project gives a person the other half of the
+test.
 
 [![The page: take readings from a copy, disguise them, pass them on, and watch what the person's device can tell](docs/figures/page.png)](https://marc-dvci.github.io/barium-meal/)
 
@@ -116,12 +116,13 @@ In a full copy, every disguise within that limit is caught within 480 readings (
 - **Washing:** a gradient-boosted model trained on 357,945 tinted readings of 618 other people recovers 3.2% of the variance of the marks.
 - **Cost to the person:** 1,938 of 3,092 measurements carry a mark (median); shifts spread over 0.20 of the person's own variation; every reading is restored exactly.
 - **Decoy visits:** a classifier that knows the forge tells them from real visits with AUC 0.953 (0.943 to 0.962), so the certificate rests on the tint and the decoys cover readers that pass on words only.
-- **Language models:** An agent (qwen3.8-flash) read a copy off the log and wrote it up in prose for a doctor. The device caught 60 of 60 write-ups and named the copy in 60. The same agent writing from logged reads raised 0 alarms in 60 write-ups.
+- **Language models:** An agent (qwen3.8-flash) read a copy off the log and wrote it up in prose for a doctor. The device caught 60 of 60 write-ups and named the copy in 60. The same agent writing from logged reads raised 0 alarms in 60 write-ups. qwen4-max was told exactly how the marks work and asked to rewrite 1,000 readings so that nobody could tell their copy, changing each by at most half the person's own variation. Caught: 20 of 20. Median change 0.33. qwen3.8-flash was told exactly how the marks work and asked to rewrite 1,000 readings so that nobody could tell their copy, changing each by at most half the person's own variation. Caught: 20 of 20. Median change 0.26. qwen3.8-27b was told exactly how the marks work and asked to rewrite 1,000 readings so that nobody could tell their copy, changing each by at most half the person's own variation. Caught: 20 of 20. Median change 0.30.
 - **Real wearables:** Hourly Fitbit series of 23 people (37,316 readings), a month the method had never seen: 211 of 211 disguised leaks caught at the size stated, 0 innocent copies named, 0 alarms on the true series, every reading restored for 23 of 23. A washer trained on the other people recovers 2.6% of the variance of the marks.
 - **Import:** open-twin's normaliseBundle, the gate TwinLLM imports FHIR through, accepts the marked copies of 20 of 20 people, and the tint of the imported bundle still names the copy for 20.
 - **Deletion:** HAPI FHIR Server 9.0.0, with ordinary deletes: every resource answered "gone" for 20 of 20 people. The deleted copy was still readable through version history for 20, and the device named the app's copy for 20. HAPI FHIR Server 9.0.0, with expunge: every resource answered "gone" for 0 of 20 people. The deleted copy was still readable through version history for 0, and the device named the app's copy for 0.
+- **Training:** A small open model (HuggingFaceTB/SmolLM2-360M) was fine-tuned on a provider's request logs. The person's trap token ranked in the top 1% for 25 of 25 people with 64 requests in the logs and 2 of 100 people with none. After a withdrawal that was claimed and not done it still did for 13 of 13, and after a real retrain for 0 of 13.
 
-**Preregistered checks:** 8 of 9 primary checks hold, with the five that answer the question (P1 to P5), and 6 of 7 secondary ones.
+**Preregistered checks:** 8 of 9 primary checks hold, with the five that answer the question (P1 to P5), and 9 of 9 secondary ones.
 
 | | Preregistered check | Seen | |
 |---|---|---|---|
@@ -136,11 +137,13 @@ In a full copy, every disguise within that limit is caught within 480 readings (
 | P9 | every reading altered in a restored backup is found, and no other | 210/210 | holds |
 | L1 | an agent that writes a copy up in prose, off the log, is caught in at least 90% of runs, and no innocent copy is named | caught 60/60, innocent 0 | holds |
 | L2 | the same agent writing from logged reads raises no alarm at the first-output bar | 0 alarms in 60 write-ups | holds |
-| L3 | each language model told the whole method that rewrites 1,000 readings within half the person's own variation is caught in at least 90% of runs, and no innocent copy is named |  | fails |
+| L3 | each language model told the whole method that rewrites 1,000 readings within half the person's own variation is caught in at least 90% of runs, and no innocent copy is named | qwen4-max 20/20 (change 0.33), qwen3.8-flash 20/20 (change 0.26), qwen3.8-27b 20/20 (change 0.30) | holds |
 | D1 | on HAPI FHIR with ordinary deletes, the deleted app copy is found in version history and named | 20/20 | holds |
 | D2 | with expunge after the deletes, nothing is found | 20/20 | holds |
 | O1 | open-twin's import accepts the marked copies and their tint names the copy after it | accepted 20/20, named 20/20 | holds |
 | R1 | on the held-out month of real Fitbit series, P1 and restoration hold, the washer recovers at most 10%, and no innocent copy is named | caught 211/211, restored 23/23, washer 0.026, innocent 0 | holds |
+| T1 | trap tokens flag at most 3% of people outside the provider's logs and at least 80% of people with 64 requests in them | outside 2/100, 64 requests 25/25 | holds |
+| T2 | after a withdrawal claimed and not done at least half of them are still flagged, after a real retrain at most 10% | claimed 13/13, retrained 0/13 | holds |
 
 Computed after the run, in `results/heldout/addendum.json`: every decoy that was read surfaced, and at a share of one half 200 people were caught where 205.4 were expected. The registered code of P8 judges that gap with a normal approximation. The exact Poisson-binomial probability is 0.018, which Holm's correction does not reject. P8 is reported as the registered code decided. One held-out person had been the record of the unit tests during development; without that person, every primary check holds.
 <!-- results:end -->
