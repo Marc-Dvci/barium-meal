@@ -17,7 +17,8 @@ import hashlib
 import json
 from pathlib import Path
 
-from .fhir import Person, load_bundle, person_from_bundle, save_person
+from .fhir import Person, load_bundle, load_person, person_from_bundle, save_person
+from .forge import type_gaps
 from .readings import Precision, apply_precision, build_precision
 
 MIN_UNITS = 12
@@ -129,7 +130,15 @@ def main() -> None:
     v = sub.add_parser("verify", help="compare a built store with a committed manifest")
     v.add_argument("manifest", type=Path)
     v.add_argument("out", type=Path)
+    g = sub.add_parser("gaps", help="typical gaps between visits of one type, from the training people")
+    g.add_argument("store", type=Path)
+    g.add_argument("out", type=Path)
     args = parser.parse_args()
+    if args.command == "gaps":
+        people = [p for p in json.loads((args.store / "manifest.json").read_text())["people"] if p["split"] == "train"]
+        table = type_gaps([load_person(args.store / f"{p['pid']}.json.gz") for p in people])
+        args.out.write_text(json.dumps(table, sort_keys=True, indent=1) + "\n", newline="\n")
+        return
     if args.command == "verify":
         bad = verify(args.manifest, args.out)
         print("all records match the manifest" if bad == 0 else f"{bad} records differ from the manifest")

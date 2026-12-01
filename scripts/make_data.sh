@@ -31,3 +31,6 @@ uv run python -m barium.cohort build "$WORK/cohort1000/fhir" "$WORK/wearables/op
   --table "$WORK/precision.json"
 uv run python -m barium.cohort verify data/cohort-manifest.json "$WORK/store"
 cmp "$WORK/precision.json" data/precision.json
+uv run python -m barium.cohort gaps "$WORK/store" "$WORK/type-gaps.json"
+cmp "$WORK/type-gaps.json" data/type-gaps.json
+echo "the cohort and its tables match the repository"
