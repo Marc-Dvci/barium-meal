@@ -1,0 +1,31 @@
+{
+ "split": "heldout",
+ "people": 60,
+ "max_visits": 80,
+ "judges": {},
+ "washers": {},
+ "agent": {
+  "model": "qwen3.8-flash",
+  "runs": 60,
+  "caught": 60,
+  "rate": 1.0,
+  "low": 0.9403705077138331,
+  "high": 1.0,
+  "named_exactly": 60,
+  "innocent_named": 0,
+  "readings_given": 7692,
+  "readings_recognised": 7385,
+  "recognised": 0.9600884035361414,
+  "median_log_e": 247.065,
+  "decoys_read": 51,
+  "decoys_surfaced": 51
+ },
+ "logged_agent": {
+  "model": "qwen3.8-flash",
+  "runs": 60,
+  "readings_recognised": 7418,
+  "alarms_first_output": 0,
+  "decoy_findings": 0,
+  "median_log_e": -1.17
+ }
+}

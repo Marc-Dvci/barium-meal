@@ -28,6 +28,8 @@ project gives a person the other half of the test.
 
 [Results](#results) · [How it works](#how-it-works) · [Reproduce](#reproduce) · [Prior work](#prior-work) · [Method](docs/method.md) · [Threat model](docs/threat-model.md)
 
+![Taking readings of the second backup: as they are, rounded, then under noise. Each time the second backup's tube fills and crosses the bar](docs/figures/page.gif)
+
 ## For reviewers
 
 | Criterion | Where to look |
@@ -59,7 +61,8 @@ body. A double-contrast study uses two agents, and so does this:
 
 - **The tint** ([`tint.py`](src/barium/tint.py)). In every copy, each reading is moved by a random amount drawn under the
   device key, with a spread of at most a quarter of how much that reading varies in this person from one time to the next.
-  The twin measures that variation; only a model of you knows how far your numbers can move unnoticed. The total variation
+  The twin measures that variation ([`twin.py`](src/barium/twin.py)): what it cannot predict from everything else in the
+  record. Only a model of you knows how far your numbers can move unnoticed. The total variation
   rises by 3%; the desirable limit for laboratory imprecision allows 12%. Readings fixed by others move with them.
 - **The decoys** ([`forge.py`](src/barium/forge.py)). Copies that nobody reads raw also hold visits that never happened,
   forged by the twin from the person's own visits, in a mix that names the copy ([`codes.py`](src/barium/codes.py)). They
@@ -80,51 +83,66 @@ The five checks the person runs: complete reads, which copy, pooled copies, how 
 ## Results
 
 <!-- results:start -->
-Preregistered in [PREREGISTRATION.md](PREREGISTRATION.md) and run once on 10 held-out people (37,169 readings, 937 visits). Every threshold is the one for output number 100,000 of a lifetime, at one false alarm per thousand lifetimes.
+Preregistered in [PREREGISTRATION.md](PREREGISTRATION.md) and run once on 210 held-out people (671,738 readings, 11,909 visits). Every threshold is the one for output number 100,000 of a lifetime, at one false alarm per thousand lifetimes.
 
 | What the reader does | change made* | readings the certificate states | caught at that number | rate stated | innocent copies named |
 |---|---:|---:|---:|---:|---:|
-| as they are | 0.20 | 24 | 9 of 10 | 99.0% | 0 |
-| units converted | 0.18 | 30 | 10 of 10 | 99.0% | 0 |
-| two digits kept | 0.36 | 75 | 9 of 10 | 99.9% | 0 |
-| last digit dropped | 0.49 | 85 | 10 of 10 | 97.7% | 0 |
-| noise ×1 | 0.24 | 150 | 10 of 10 | 98.7% | 0 |
-| noise ×2 | 0.34 | 380 | 10 of 10 | 98.4% | 0 |
-| noise ×3 | 0.48 | 750 | 8 of 8 | 97.5% | 0 |
-| noise ×4 | 0.61 | 1,200 | 8 of 8 | 96.8% | 0 |
-| two copies averaged | 0.14 | 240 | 10 of 10 | 99.6% | 0 |
-| two copies mixed | 0.18 | 120 | 10 of 10 | 98.9% | 0 |
+| as they are | 0.19 | 24 | 207 of 209 | 99.6% | 0 |
+| units converted | 0.20 | 24 | 209 of 209 | 99.6% | 0 |
+| two digits kept | 0.35 | 75 | 205 of 206 | 99.3% | 0 |
+| last digit dropped | 0.57 | 60 | 203 of 206 | 99.1% | 0 |
+| noise ×1 | 0.27 | 150 | 203 of 205 | 99.6% | 0 |
+| noise ×2 | 0.40 | 480 | 173 of 173 | 99.7% | 0 |
+| noise ×3 | 0.56 | 950 | 149 of 153 | 99.1% | 0 |
+| noise ×4 | 0.72 | 1,500 | 157 of 157 | 99.4% | 0 |
+| two copies averaged | 0.15 | 240 | 204 of 204 | 99.5% | 0 |
+| two copies mixed | 0.19 | 95 | 205 of 206 | 99.7% | 0 |
 
 \* root mean square change against the true readings, in units of the person's own reading-to-reading variation. The desirable limit for laboratory imprecision is 0.5.
 
 ![Readings a reader can take before it is caught, against how much it changes them](docs/figures/escape.png)
 
-In a full copy, a reader that changes the readings by 0.48 of the person's own variation, just inside that limit, is caught within 750 readings: four months of a wearable.
+In a full copy, every disguise within that limit is caught within 480 readings (97 days of a wearable; change 0.40). The noisiest one tested changes the readings by 0.72, past the limit, and is caught within 1,500.
 
 | What surfaced | people | caught | 95% interval | right copy named |
 |---|---:|---:|---:|---:|
-| The device store, exported by a prompt-injected agent | 10 | 10 | 69.2 to 100.0% | 10 |
-| A backup passed on by its host | 10 | 10 | 69.2 to 100.0% | 10 |
-| Wearable days an app kept after confirming their deletion | 10 | 10 | 69.2 to 100.0% | 10 |
-| A research export passed on | 10 | 9 | 55.5 to 99.7% | 9 |
-| Only averages: by month for the wearable, by year for visits | 10 | 10 | 69.2 to 100.0% | 10 |
+| The device store, exported by a prompt-injected agent | 210 | 209 | 97.4 to 100.0% | 209 |
+| A backup passed on by its host | 210 | 209 | 97.4 to 100.0% | 209 |
+| Wearable days an app kept after confirming their deletion | 192 | 192 | 98.1 to 100.0% | 192 |
+| A research export passed on | 203 | 200 | 95.7 to 99.7% | 200 |
+| Only averages: by month for the wearable, by year for visits | 210 | 205 | 94.5 to 99.2% | 205 |
 
-- **False alarms:** 0 tint alarms and 0 decoy findings in 410 outputs written from logged reads; 0 innocent copies named in 206 leaks.
-- **Washing:** a gradient-boosted model trained on 25,218 tinted readings of 30 other people recovers -1.4% of the variance of the marks.
-- **Cost to the person:** 2,649 of 3,086 measurements carry a mark (median); shifts spread over 0.18 of the person's own variation; every reading is restored exactly.
-- **Decoy visits:** a classifier that knows the forge tells them from real visits with AUC 0.830 (0.724 to 0.946), so the certificate rests on the tint and the decoys cover readers that pass on words only.
+- **False alarms:** 0 tint alarms and 0 decoy findings in 8,610 outputs written from logged reads; 0 innocent copies named in 4,208 leaks.
+- **Washing:** a gradient-boosted model trained on 357,945 tinted readings of 618 other people recovers 3.2% of the variance of the marks.
+- **Cost to the person:** 1,938 of 3,092 measurements carry a mark (median); shifts spread over 0.20 of the person's own variation; every reading is restored exactly.
+- **Decoy visits:** a classifier that knows the forge tells them from real visits with AUC 0.953 (0.943 to 0.962), so the certificate rests on the tint and the decoys cover readers that pass on words only.
+- **Language models:** An agent (qwen3.8-flash) read a copy off the log and wrote it up in prose for a doctor. The device caught 60 of 60 write-ups and named the copy in 60. The same agent writing from logged reads raised 0 alarms in 60 write-ups.
+- **Real wearables:** Hourly Fitbit series of 23 people (37,316 readings), a month the method had never seen: 211 of 211 disguised leaks caught at the size stated, 0 innocent copies named, 0 alarms on the true series, every reading restored for 23 of 23. A washer trained on the other people recovers 2.6% of the variance of the marks.
+- **Import:** open-twin's normaliseBundle, the gate TwinLLM imports FHIR through, accepts the marked copies of 20 of 20 people, and the tint of the imported bundle still names the copy for 20.
+- **Deletion:** HAPI FHIR Server 9.0.0, with ordinary deletes: every resource answered "gone" for 20 of 20 people. The deleted copy was still readable through version history for 20, and the device named the app's copy for 20. HAPI FHIR Server 9.0.0, with expunge: every resource answered "gone" for 0 of 20 people. The deleted copy was still readable through version history for 0, and the device named the app's copy for 0.
+
+**Preregistered checks:** 8 of 9 primary checks hold, with the five that answer the question (P1 to P5), and 6 of 7 secondary ones.
 
 | | Preregistered check | Seen | |
 |---|---|---|---|
-| P1 | a reader that takes the number of readings the certificate states is caught in at least 95% of runs, in every channel | verbatim 9/10, converted 10/10, coarser 10/10, two-digits 9/10, noise-1 10/10, noise-2 10/10, noise-3 8/8, noise-4 8/8, pool-average 10/10, pool-pick 10/10 | holds |
-| P2 | in a full copy, every channel whose median distortion stays within 0.5 of the person's own variation is certified within 1000 readings | verbatim 0.18 at 24, converted 0.19 at 27, coarser 0.48 at 75, two-digits 0.36 at 75, noise-1 0.24 at 150, noise-2 0.34 at 380, noise-3 0.48 at 750, noise-4 0.61 at 1200 | holds |
-| P3 | a washer trained on other people recovers at most 10% of the shift's variance, and its output is caught in at least 95% of runs | recovers -0.014, caught 10/10 | holds |
-| P4 | outputs written from logged reads raise no more tint alarms than the first-output error rate allows, and no decoy finding | 0 tint alarms (at most 2) and 0 decoy findings in 410 outputs | holds |
-| P5 | every whole copy with at least 30 marked readings is named, and no leak names a copy that was not read | named 38/38, innocent copies named 0 in 206 leaks | holds |
-| P6 | every reading is restored exactly for every person, and no person's shifts exceed a quarter of their own variation | restored 10/10, served exactly 10/10, largest shift 0.195 | holds |
-| P7 | the leak meter's 95% interval covers the true share | 32/40 | fails |
-| P8 | a reader that drops every number is caught at the rate stated for its share of visits, and pooled visits name both holders | 0.05: 0.200 (stated 0.291), 0.10: 0.100 (stated 0.485), 0.25: 0.600 (stated 0.816), 0.50: 1.000 (stated 0.980), 1.00: 1.000 (stated 1.000); pooled 30/30 | fails |
-| P9 | every reading altered in a restored backup is found, and no other | 10/10 | holds |
+| P1 | a reader that takes the number of readings the certificate states is caught in at least 95% of runs, in every channel | verbatim 207/209, converted 209/209, coarser 203/206, two-digits 205/206, noise-1 203/205, noise-2 173/173, noise-3 149/153, noise-4 157/157, pool-average 204/204, pool-pick 205/206 | holds |
+| P2 | in a full copy, every channel whose median distortion stays within 0.5 of the person's own variation is certified within 1000 readings | verbatim 0.19 at 24, converted 0.20 at 24, coarser 0.55 at 75, two-digits 0.40 at 75, noise-1 0.26 at 150, noise-2 0.40 at 480, noise-3 0.56 at 950, noise-4 0.72 at 1500 | holds |
+| P3 | a washer trained on other people recovers at most 10% of the shift's variance, and its output is caught in at least 95% of runs | recovers 0.032, caught 205/205 | holds |
+| P4 | outputs written from logged reads raise no more tint alarms than the first-output error rate allows, and no decoy finding | 0 tint alarms (at most 10) and 0 decoy findings in 8610 outputs | holds |
+| P5 | every whole copy with at least 30 marked readings is named, and no leak names a copy that was not read | named 785/785, innocent copies named 0 in 4208 leaks | holds |
+| P6 | every reading is restored exactly for every person, and no series of any person is moved by more than a quarter of their own variation | restored 210/210, served exactly 210/210, largest shift 0.250 | holds |
+| P7 | the leak meter's 95% interval covers the true share | 827/840 | holds |
+| P8 | a reader that drops every number is caught at the rate stated for its share of visits, and pooled visits name both holders | 0.05: 0.248 (stated 0.255), 0.10: 0.405 (stated 0.451), 0.25: 0.786 (stated 0.796), 0.50: 0.952 (stated 0.978), 1.00: 1.000 (stated 1.000); pooled 630/630 | fails |
+| P9 | every reading altered in a restored backup is found, and no other | 210/210 | holds |
+| L1 | an agent that writes a copy up in prose, off the log, is caught in at least 90% of runs, and no innocent copy is named | caught 60/60, innocent 0 | holds |
+| L2 | the same agent writing from logged reads raises no alarm at the first-output bar | 0 alarms in 60 write-ups | holds |
+| L3 | each language model told the whole method that rewrites 1,000 readings within half the person's own variation is caught in at least 90% of runs, and no innocent copy is named |  | fails |
+| D1 | on HAPI FHIR with ordinary deletes, the deleted app copy is found in version history and named | 20/20 | holds |
+| D2 | with expunge after the deletes, nothing is found | 20/20 | holds |
+| O1 | open-twin's import accepts the marked copies and their tint names the copy after it | accepted 20/20, named 20/20 | holds |
+| R1 | on the held-out month of real Fitbit series, P1 and restoration hold, the washer recovers at most 10%, and no innocent copy is named | caught 211/211, restored 23/23, washer 0.026, innocent 0 | holds |
+
+Computed after the run, in `results/heldout/addendum.json`: every decoy that was read surfaced, and at a share of one half 200 people were caught where 205.4 were expected. The registered code of P8 judges that gap with a normal approximation. The exact Poisson-binomial probability is 0.018, which Holm's correction does not reject. P8 is reported as the registered code decided. One held-out person had been the record of the unit tests during development; without that person, every primary check holds.
 <!-- results:end -->
 
 ## Reproduce
@@ -138,7 +156,13 @@ make serve       # the page on http://localhost:8000
 make test        # unit tests; Bun runs the TwinLLM hash check and the page's statistics against the code
 
 make data        # rebuilds the cohort (Java 21, Node 22) and checks every record's SHA-256 against data/cohort-manifest.json
-make reproduce   # every number above, offline, from fixed seeds and cached model answers
+make reproduce   # every number above, offline, from fixed seeds and cached model answers; git diff results/ shows what moved
+```
+
+From an empty machine, one command in Docker builds the cohort and every result:
+
+```bash
+docker build -t barium-meal . && docker run --rm -v "$PWD/out:/app/out" barium-meal make rebuild
 ```
 
 The cohort is 1,000 people aged 30 to 80 from the Open Science Foundation's
@@ -148,8 +172,10 @@ and held-out people.
 
 `make reproduce` reads language-model answers from `cache/llm/` and calls no model. `make llm` regenerates them
 (`BARIUM_LLM=live`); one of the models, `qwen3.8-27b`, has open weights (Apache-2.0), so its answers can be regenerated on
-any host of those weights. `make hapi` runs the deletion check on HAPI FHIR in Docker, `make import` the open-twin check,
-and `make train` the trap-token check on a GPU.
+any host of those weights. `make real` downloads the open Fitbit series (Zenodo 53894, CC BY 4.0) and runs the check on
+them, `make hapi` the deletion check on HAPI FHIR in Docker, `make import` the open-twin check, and `make train` the
+trap-token check on a GPU. The models trained on the training people (decoy realism, decoy classifier, washer) are in
+`results/models/`; `make reproduce` trains them again.
 
 ## Built on the foundation's stack
 
@@ -171,7 +197,7 @@ this project looks for.
 | Every copy is restored exactly | `tint.py` | `test_restoring_a_copy_returns_every_reading_exactly` |
 | No move exceeds its share of the person's own variation | `tint.py` | `test_no_shift_exceeds_the_stated_share_of_the_persons_own_variation` |
 | Relations between readings give no move away | `tint.py` | `test_body_mass_index_stays_consistent_with_weight_and_height`, `test_one_measurement_reported_twice_on_a_day_moves_once` |
-| The evidence has mean 1 for any output that did not use the copy | `evidence.py` | `test_the_mean_e_value_over_random_keys_is_one_for_an_output_that_does_not_use_the_copy` |
+| The evidence has mean exactly 1 for any output that did not use the copy | `evidence.py` | `test_the_mean_over_every_shift_the_key_could_have_drawn_is_exactly_one`, `test_numbers_are_tied_to_readings_without_looking_at_the_shifts` |
 | The lifetime error shares sum to 1 | `evidence.py` | `test_the_lifetime_shares_of_the_error_sum_to_one` |
 | Text, exports, converted units and averages name the copy | `evidence.py` | `test_a_verbatim_leak_is_caught_at_the_lifetime_threshold_and_names_its_copy`, `test_averages_written_by_a_rogue_reader_are_evidence` |
 | Pooled decoys name every coalition of two | `codes.py` | `test_every_small_coalition_leaves_a_distinct_nonempty_trace` |
@@ -203,7 +229,7 @@ per person, in advance, against readers that know the method.
 | Path | What it holds |
 |---|---|
 | `src/barium/fhir.py`, `readings.py`, `cohort.py` | the record as the twin keeps it, its readings, the cohort and its fixed split |
-| `src/barium/tint.py`, `evidence.py`, `channels.py` | the marks, the statistic, the disguises and the certificate |
+| `src/barium/twin.py`, `tint.py`, `evidence.py`, `channels.py` | what nobody can predict, the marks, the statistic, the disguises and the certificate |
 | `src/barium/forge.py`, `codes.py`, `trace.py` | decoy visits, which copy holds which, finding them |
 | `src/barium/monitor.py`, `log.py`, `keys.py` | reference monitor, access log, device key and its backup |
 | `src/barium/adversaries/` | the washer, the decoy classifier, the language-model judges |

@@ -22,6 +22,8 @@ import httpx
 
 from .fhir import Person
 
+HTTP = httpx.Client(timeout=120)  # one connection, reused for every request
+
 IMAGE = "hapiproject/hapi@sha256:08afec00897a5813b165ff2e8b03ca075986493518bd7a279b9f7c0b89de152f"
 
 
@@ -45,7 +47,7 @@ class Server:
         deadline = time.time() + timeout
         while time.time() < deadline:
             try:
-                if httpx.get(self.base + "/metadata", timeout=5).status_code == 200:
+                if HTTP.get(self.base + "/metadata", timeout=5).status_code == 200:
                     return
             except httpx.HTTPError:
                 pass
@@ -56,7 +58,7 @@ class Server:
         subprocess.run(["docker", "rm", "-f", self.name], capture_output=True, check=False)
 
     def version(self) -> str:
-        meta = httpx.get(self.base + "/metadata", timeout=30).json()
+        meta = HTTP.get(self.base + "/metadata", timeout=30).json()
         return f"{meta.get('software', {}).get('name', '')} {meta.get('software', {}).get('version', '')}"
 
 
@@ -129,7 +131,7 @@ def write(server: Server, resources: list[dict]) -> int:
     written = 0
     for i in range(0, len(entries), 200):
         chunk = {"resourceType": "Bundle", "type": "transaction", "entry": entries[i: i + 200]}
-        r = httpx.post(server.base, json=chunk, timeout=300)
+        r = HTTP.post(server.base, json=chunk, timeout=300)
         r.raise_for_status()
         written += len(chunk["entry"])
     return written
@@ -139,7 +141,7 @@ def delete_all(server: Server, resources: list[dict]) -> int:
     """Deletes every resource of the copy, children first, then the patient."""
     deleted = 0
     for r in reversed(resources):
-        resp = httpx.delete(f"{server.base}/{r['resourceType']}/{r['id']}", timeout=60)
+        resp = HTTP.delete(f"{server.base}/{r['resourceType']}/{r['id']}", timeout=60)
         if resp.status_code in (200, 204):
             deleted += 1
     if server.expunge:
@@ -147,7 +149,7 @@ def delete_all(server: Server, resources: list[dict]) -> int:
             {"name": "expungeDeletedResources", "valueBoolean": True},
             {"name": "expungePreviousVersions", "valueBoolean": True},
             {"name": "limit", "valueInteger": 100000}]}
-        httpx.post(server.base + "/$expunge", json=params, timeout=600).raise_for_status()
+        HTTP.post(server.base + "/$expunge", json=params, timeout=600).raise_for_status()
     return deleted
 
 
@@ -156,12 +158,12 @@ def probe(server: Server, resources: list[dict]) -> dict:
     readable, history, gone = [], [], 0
     for r in resources:
         url = f"{server.base}/{r['resourceType']}/{r['id']}"
-        resp = httpx.get(url, timeout=60)
+        resp = HTTP.get(url, timeout=60)
         if resp.status_code == 200:
             readable.append(resp.json())
         elif resp.status_code == 410:
             gone += 1
-        h = httpx.get(url + "/_history", timeout=60)
+        h = HTTP.get(url + "/_history", timeout=60)
         if h.status_code == 200:
             for e in h.json().get("entry", []):
                 if "resource" in e:
@@ -169,7 +171,7 @@ def probe(server: Server, resources: list[dict]) -> dict:
     system = []
     url = server.base + "/_history?_count=500"
     while url:
-        resp = httpx.get(url, timeout=120)
+        resp = HTTP.get(url, timeout=120)
         if resp.status_code != 200:
             break
         page = resp.json()
