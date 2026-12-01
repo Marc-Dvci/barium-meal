@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Marc Donovici
+# SPDX-License-Identifier: Apache-2.0
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - uses: oven-sh/setup-bun@v2
+      - name: Install
+        run: uv sync --frozen
+      - name: Lint
+        run: uv run ruff check src tests scripts
+      - name: Licences on every file
+        run: uvx --from "reuse[charset-normalizer]" reuse lint
+      - name: Tests, including the TwinLLM hash check under Bun
+        run: uv run pytest

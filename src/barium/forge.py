@@ -20,6 +20,7 @@ a drug the person was not prescribed both before and after the new date.
 
 from __future__ import annotations
 
+import bisect
 import copy
 import datetime as dt
 import itertools
@@ -39,7 +40,7 @@ DROPPED_CHILDREN = frozenset(
      "AllergyIntolerance"}
 )
 STATE_SECTIONS = ("# History of Present Illness", "# Social History", "# Allergies", "# Medications")
-MIN_CLEARANCE_DAYS = 3
+MIN_CLEARANCE_DAYS = 1
 
 _DATETIME = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$")
 _AGE = re.compile(r"is a (\d+) year-old")
@@ -285,6 +286,40 @@ def _rx_span(person: Person) -> dict[str, tuple[int, int]]:
     return span
 
 
+def dated_days(person: Person) -> set[int]:
+    """Days a decoy must avoid.
+
+    Every day on which anything real is dated, every day inside a real encounter, and each of those days read the
+    other way round (day and month swapped), so that no real date written in either convention can be mistaken
+    for a decoy's date.
+    """
+    days: set[int] = set()
+
+    def walk(node) -> None:
+        if isinstance(node, dict):
+            for v in node.values():
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+        elif isinstance(node, str) and len(node) >= 10 and node[4] == "-" and node[7] == "-" and node[:4].isdigit():
+            try:
+                days.add(dt.date.fromisoformat(node[:10]).toordinal())
+            except ValueError:
+                pass
+
+    for unit in person.units:
+        walk(unit.resources())
+        days.update(range(unit.start.date().toordinal(), unit.end.date().toordinal() + 1))
+    walk(person.background)
+    mirrored = set()
+    for d in days:
+        day = dt.date.fromordinal(d)
+        if day.day <= 12 and day.day != day.month:
+            mirrored.add(dt.date(day.year, day.day, day.month).toordinal())
+    return days | mirrored
+
+
 class Forge:
     """Forges echo decoys for one person under the device key."""
 
@@ -293,7 +328,10 @@ class Forge:
         self.key = key
         self.series = _series(person)
         self.rx = _rx_span(person)
-        self.taken = {u.start.date().toordinal() for u in person.units}
+        self.taken = dated_days(person)
+        self.taken_sorted = sorted(self.taken)
+        self._cands: dict[str, list[int]] = {}
+        self.relaxed = False
         self.first = person.units[0].start.date().toordinal() if person.units else 0
         self.last = person.units[-1].start.date().toordinal() if person.units else 0
         death = person.death
@@ -326,10 +364,22 @@ class Forge:
         return own | set(self.gaps.get(code, []))
 
     def _clear_of_others(self, day: int) -> bool:
-        return all(abs(day - t) >= MIN_CLEARANCE_DAYS for t in self.taken)
+        j = bisect.bisect_left(self.taken_sorted, day)
+        for t in self.taken_sorted[max(0, j - 1): j + 1]:
+            if abs(day - t) < MIN_CLEARANCE_DAYS:
+                return False
+        return True
+
+    def _take(self, day: int, code: str) -> None:
+        self.taken.add(day)
+        bisect.insort(self.taken_sorted, day)
+        self.by_type[code].append(day)
+        self._cands.clear()
 
     def candidates(self, code: str) -> list[int]:
         """Missed beats: days that split a gap of the type's series into two of its own gaps."""
+        if code in self._cands:
+            return self._cands[code]
         ds = sorted(set(self.by_type.get(code, [])))
         allowed = self._allowed_gaps(code)
         found = set()
@@ -338,19 +388,25 @@ class Forge:
                 day = a + g1
                 if (b - day) in allowed and self._free(day):
                     found.add(day)
-        # One typical gap away from any encounter of the type, for series too short to have a rhythm.
-        for anchor in ds:
+        # One typical gap away from any encounter of the type: for series too short to have a rhythm, and for
+        # every series once the record has no strict candidate left (`relaxed`).
+        for anchor in ds if (len(ds) < 4 or self.relaxed) else ():
             for gap in self.gaps.get(code, []):
                 for day in (anchor - gap, anchor + gap):
                     if self._free(day):
                         found.add(day)
-        return sorted(found)
+        self._cands[code] = sorted(found)
+        return self._cands[code]
 
     def _free(self, day: int) -> bool:
         return self.first < day < self.last and self._clear_of_others(day) and self._prior_note(day) is not None
 
     def _draw(self, rng: np.random.Generator, scope: str, index: int) -> Decoy | None:
         codes = [c for c in sorted(self.templates) if self.candidates(c)]
+        if not codes and not self.relaxed:
+            self.relaxed = True
+            self._cands.clear()
+            codes = [c for c in sorted(self.templates) if self.candidates(c)]
         if not codes:
             return None
         weights = np.array([len(self.templates[c]) for c in codes], dtype=float)
@@ -360,13 +416,14 @@ class Forge:
         template = min(self.templates[code], key=lambda u: abs(u.start.date().toordinal() - day))
         return self._build(template, day, rng, scope, index)
 
-    def forge(self, count: int, scope: str = "pool", scorer: Scorer | None = None, proposals: int = 12,
-              ) -> list[Decoy]:
+    def forge(self, count: int, scope: str = "pool", scorer: Scorer | None = None, proposals: int = 24,
+              select: str = "importance") -> list[Decoy]:
         """Forges up to `count` decoys; fewer when the record has no free day that passes the rules.
 
         With a `scorer` (the probability that a unit is a decoy, given the copy it sits in), each decoy is chosen
         among `proposals` drafts by importance resampling: a draft scored p gets weight (1 - p) / p, the density
         ratio of real to forged units, so the chosen decoys follow the distribution of real units more closely.
+        With `select="best"`, the draft the scorer finds most real is kept instead.
         """
         rng = np.random.default_rng(self.key.seed("forge", self.person.pid, scope))
         made: list[Decoy] = []
@@ -380,15 +437,16 @@ class Forge:
                 break
             if scorer is None or len(drafts) == 1:
                 chosen = drafts[0]
+            elif select == "best":
+                scores = [scorer(with_decoys(self.person, [*made, d]), d.unit.uid) for d in drafts]
+                chosen = drafts[int(np.argmin(scores))]
             else:
                 scores = np.array([scorer(with_decoys(self.person, [*made, d]), d.unit.uid) for d in drafts])
                 scores = np.clip(scores, 1e-3, 1 - 1e-3)
                 weights = np.minimum((1 - scores) / scores, 1e3)
                 chosen = drafts[int(rng.choice(len(drafts), p=weights / weights.sum()))]
             made.append(chosen)
-            day = chosen.unit.start.date().toordinal()
-            self.taken.add(day)
-            self.by_type[chosen.unit.type_code].append(day)
+            self._take(chosen.unit.start.date().toordinal(), chosen.unit.type_code)
         return made
 
     def _build(self, template: Unit, day: int, rng: np.random.Generator, scope: str, index: int) -> Decoy:

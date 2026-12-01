@@ -49,11 +49,29 @@ def build(src: Path, out: Path) -> dict:
     return manifest
 
 
+def verify(manifest_path: Path, store: Path) -> int:
+    """Compares every record in `store` with the committed manifest; returns the number of mismatches."""
+    expected = {p["pid"]: p for p in json.loads(manifest_path.read_text())["people"]}
+    built = {p["pid"]: p for p in json.loads((store / "manifest.json").read_text())["people"]}
+    bad = 0
+    for pid, row in expected.items():
+        other = built.get(pid)
+        if other is None or other["sha256"] != row["sha256"] or other["split"] != row["split"]:
+            bad += 1
+    bad += len(set(built) - set(expected))
+    return bad
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("src", type=Path, help="folder of Synthea FHIR R4 bundles")
+    parser.add_argument("src", type=Path, help="folder of Synthea FHIR R4 bundles, or a manifest with --verify")
     parser.add_argument("out", type=Path, help="folder for the windowed records")
+    parser.add_argument("--verify", action="store_true", help="compare a built store with a manifest")
     args = parser.parse_args()
+    if args.verify:
+        bad = verify(args.src, args.out)
+        print("all records match the manifest" if bad == 0 else f"{bad} records differ from the manifest")
+        raise SystemExit(1 if bad else 0)
     manifest = build(args.src, args.out)
     counts = {}
     for row in manifest["people"]:

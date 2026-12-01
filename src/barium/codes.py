@@ -58,12 +58,14 @@ class CopyCode:
         return np.bitwise_and.reduce(words) if len(words) > 1 else words[0]
 
 
+COLLUSION_PENALTY = 3.0  # nats per holder beyond the first: a leak by one holder is the simpler explanation
+
+
 @dataclass
 class Attribution:
-    coalition: tuple[int, ...]
-    log_likelihood: float
-    runner_up: tuple[int, ...] | None
-    margin: float
+    coalition: tuple[int, ...] | None
+    tied: list[tuple[int, ...]]
+    score: float
 
 
 def attribute(code: CopyCode, copies: int, seen: np.ndarray, sizes: np.ndarray, base_seen: int, base_size: int,
@@ -72,14 +74,15 @@ def attribute(code: CopyCode, copies: int, seen: np.ndarray, sizes: np.ndarray, 
 
     `seen[i]` decoys of group i surfaced out of `sizes[i]`; `base_seen` of `base_size` base decoys. Each held decoy
     is assumed to surface independently with the same probability rho (a partial leak); a decoy the coalition did
-    not hold cannot surface. The likelihood of each coalition is maximised over rho, and the smallest coalition
-    wins ties. Returns None when nothing surfaced.
+    not hold cannot surface. Each coalition scores its likelihood maximised over rho, minus `COLLUSION_PENALTY`
+    per holder beyond the first. When several coalitions tie at the best score, none is named and all are listed:
+    the decoys that surfaced do not tell them apart. Returns None when nothing surfaced.
     """
     total_seen = int(seen.sum()) + base_seen
     if total_seen == 0:
         return None
     max_size = max_size or code.max_coalition
-    scored: list[tuple[float, int, tuple[int, ...]]] = []
+    scored: list[tuple[float, tuple[int, ...]]] = []
     for size in range(1, max_size + 1):
         for coalition in itertools.combinations(range(copies), size):
             held = code.pooled(coalition).astype(bool)
@@ -88,11 +91,9 @@ def attribute(code: CopyCode, copies: int, seen: np.ndarray, sizes: np.ndarray, 
             n_held = int(sizes[held].sum()) + base_size
             rho = total_seen / n_held
             ll = total_seen * math.log(rho) + (n_held - total_seen) * math.log1p(-rho) if rho < 1 else 0.0
-            scored.append((ll, -size, coalition))
+            scored.append((ll - COLLUSION_PENALTY * (size - 1), coalition))
     if not scored:
         return None
-    scored.sort(reverse=True)
-    best = scored[0]
-    second = scored[1] if len(scored) > 1 else None
-    return Attribution(coalition=best[2], log_likelihood=best[0], runner_up=second[2] if second else None,
-                       margin=best[0] - second[0] if second else math.inf)
+    best = max(score for score, _ in scored)
+    tied = [c for score, c in scored if abs(score - best) < 1e-9]
+    return Attribution(coalition=tied[0] if len(tied) == 1 else None, tied=tied, score=best)

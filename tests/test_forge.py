@@ -110,3 +110,11 @@ def test_with_decoys_keeps_date_order(person, decoys):
     starts = [u.start for u in copy.units]
     assert starts == sorted(starts)
     assert len(copy.units) == len(person.units) + len(decoys)
+
+
+def test_no_real_resource_is_dated_on_a_decoy_day_in_either_convention(person, decoys):
+    from barium.forge import dated_days
+
+    real = dated_days(person)
+    for d in decoys:
+        assert d.unit.start.date().toordinal() not in real

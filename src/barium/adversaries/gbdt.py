@@ -20,7 +20,6 @@ import pandas as pd
 from sklearn.metrics import roc_auc_score
 
 from ..fhir import load_person
-from ..forge import Forge, with_decoys
 from ..keys import DeviceKey
 from .features import unit_features
 
@@ -56,7 +55,7 @@ def booster_scorer(model_path: str):
     columns = booster.feature_name()
 
     def score(copy, uid: str) -> float:
-        feats = unit_features(copy)
+        feats = unit_features(copy, only={uid})
         row = feats.loc[[uid]].reindex(columns=columns)
         return float(booster.predict(row)[0])
 
@@ -65,14 +64,17 @@ def booster_scorer(model_path: str):
 
 def labelled_copy(path: Path, key_seed: str, rate: float, scope: str = "pool",
                   scorer_path: str | None = None) -> pd.DataFrame:
-    """Features of one person's copy with decoys at `rate`, labelled 1 for decoys."""
+    """Features of one person's device copy under the deployed decoy plan, labelled 1 for decoys."""
+    from ..experiment import copy_of, make_plan
+
     person = load_person(path)
-    key = DeviceKey.from_seed(key_seed)
-    rng = np.random.default_rng(key.seed("count", person.pid, scope))
+    key = DeviceKey.from_seed(f"{key_seed}:{person.pid}")
     scorer = booster_scorer(scorer_path) if scorer_path else None
-    decoys = Forge(person, key, gap_table()).forge(decoy_count(len(person.units), rate, rng), scope=scope,
-                                                   scorer=scorer)
-    copy = with_decoys(person, decoys)
+    plan = make_plan(person, key, rate, gap_table(), scorer)
+    if plan is None:
+        return pd.DataFrame()
+    decoys = plan.copy_decoys(0)
+    copy = copy_of(person, decoys)
     feats = unit_features(copy)
     decoy_ids = {d.unit.uid for d in decoys}
     feats["label"] = [int(uid in decoy_ids) for uid in feats.index]

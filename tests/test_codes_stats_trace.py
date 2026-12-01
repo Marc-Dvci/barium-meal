@@ -119,3 +119,17 @@ def test_the_tracer_stays_silent_on_the_real_record(tracer_and_decoys):
                 prose.append(f"On {u.start.date().isoformat()} {o['code']['text']} was "
                              f"{o['valueQuantity']['value']} {o['valueQuantity']['unit']} ({u.type_display}).")
     assert tracer.check_text("\n".join(prose)) == []
+
+
+def test_the_tracer_stays_silent_on_real_readings_in_every_date_format(tracer_and_decoys):
+    person, tracer, _ = tracer_and_decoys
+    lines = []
+    for u in person.units:
+        for o in u.observations():
+            if "valueQuantity" in o:
+                day = u.start.date()
+                q = o["valueQuantity"]
+                for form in (day.isoformat(), day.strftime("%d/%m/%Y"), day.strftime("%m/%d/%Y"),
+                             day.strftime("%B %d, %Y"), day.strftime("%d %B %Y")):
+                    lines.append(f"{form}: {o['code']['text']} {q['value']} {q['unit']} at {u.type_display}")
+    assert tracer.check_text("\n".join(lines)) == []
