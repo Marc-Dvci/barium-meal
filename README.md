@@ -145,7 +145,7 @@ In a full copy, every disguise within that limit is caught within 480 readings (
 | T1 | trap tokens flag at most 3% of people outside the provider's logs and at least 80% of people with 64 requests in them | outside 2/100, 64 requests 25/25 | holds |
 | T2 | after a withdrawal claimed and not done at least half of them are still flagged, after a real retrain at most 10% | claimed 13/13, retrained 0/13 | holds |
 
-Computed after the run, in `results/heldout/addendum.json`: every decoy that was read surfaced, and at a share of one half 200 people were caught where 205.4 were expected. The registered code of P8 judges that gap with a normal approximation. The exact Poisson-binomial probability is 0.018, which Holm's correction does not reject. P8 is reported as the registered code decided. One held-out person had been the record of the unit tests during development; without that person, every primary check holds.
+Computed after the run, in `results/heldout/addendum.json`: every decoy that was read surfaced, and at a share of one half 200 people were caught where 205.4 were expected. The registered code of P8 judges that gap with a normal approximation. The exact Poisson-binomial probability is 0.018, which Holm's correction does not reject. P8 is reported as the registered code decided. One held-out person had been the record of the unit tests during development; without that person, every primary check holds. The registered training test draws the other tokens uniformly, which differs a little from the way a key draws the true one, and there a model trained on nobody flags 5 of 200 people. Ranked among tokens that other keys would have drawn, which makes the 1% rate exact, it flags 4 of 200.
 <!-- results:end -->
 
 ## Reproduce

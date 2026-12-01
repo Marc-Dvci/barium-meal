@@ -294,14 +294,10 @@ def addendum_note(res: Results) -> str:
 def _token_note(res: Results) -> str:
     if not (res.training and res.exact):
         return ""
-    a, b = res.training["summary"], res.exact["summary"]
-    return (f" The registered training test draws the other tokens uniformly, which differs a little from the way a key draws the true "
-            f"one, and a model trained on nobody flags {a['untrained_base']['flagged']} of {a['untrained_base']['people']} people. "
-            f"Ranked among tokens that other keys would have drawn, which makes the 1% rate exact, it flags "
-            f"{b['untrained_base']['flagged']}; people outside the logs: {b['not_in_logs']['flagged']} of "
-            f"{b['not_in_logs']['people']}; people with 64 requests in them: {b['in_logs_64']['flagged']} of "
-            f"{b['in_logs_64']['people']}; after a claimed withdrawal {b['fake_withdrawal_64']['flagged']} of "
-            f"{b['fake_withdrawal_64']['people']}, after a real retrain {b['retrained_withdrawal_64']['flagged']}.")
+    a, b = res.training["summary"]["untrained_base"], res.exact["summary"]["untrained_base"]
+    return (f" The registered training test draws the other tokens uniformly, which differs a little from the way a key draws the "
+            f"true one, and there a model trained on nobody flags {a['flagged']} of {a['people']} people. Ranked among tokens that "
+            f"other keys would have drawn, which makes the 1% rate exact, it flags {b['flagged']} of {b['people']}.")
 
 
 def lines_training(res: Results) -> list[str]:

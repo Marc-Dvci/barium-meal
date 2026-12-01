@@ -132,7 +132,27 @@ def ranks(model, tokenizer, people: list[dict], seed: int, exact: bool = False) 
     return out
 
 
-def run(store: Path, people_n: int = 200, seed: int = 0, exact: bool = False) -> dict:
+def untrained(store: Path, people_n: int = 200, seed: int = 0) -> dict:
+    """The false-alarm rate on its own: a model trained on nobody, with the exact candidates. Inference only."""
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+
+    manifest = json.loads((store / "manifest.json").read_text())["people"]
+    people = [{"pid": p["pid"], "token": DeviceKey.from_seed(f"training:{p['pid']}").trap_token(PROVIDER)}
+              for p in manifest if p["split"] == "train"][:people_n]
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    if device == "cuda":
+        torch.cuda.set_per_process_memory_fraction(0.3)
+    tokenizer = AutoTokenizer.from_pretrained(MODEL, revision=REVISION)
+    tokenizer.pad_token = tokenizer.eos_token
+    model = AutoModelForCausalLM.from_pretrained(MODEL, revision=REVISION, dtype=torch.float32).to(device)
+    model.eval()
+    got = ranks(model, tokenizer, people, seed, exact=True)
+    return {"model": MODEL, "revision": REVISION, "people": len(people), "candidates": CANDIDATES, "ranks": got,
+            "summary": {"untrained_base": {"people": len(people), "flagged": sum(r <= 10 for r in got)}}}
+
+
+def run(store: Path, people_n: int = 200, seed: int = 0) -> dict:
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -151,6 +171,8 @@ def run(store: Path, people_n: int = 200, seed: int = 0, exact: bool = False) ->
     tokenizer = AutoTokenizer.from_pretrained(MODEL, revision=REVISION)
     tokenizer.pad_token = tokenizer.eos_token
     device = "cuda" if torch.cuda.is_available() else "cpu"
+    if device == "cuda":  # past this the allocator frees its cache instead of spilling into the computer's memory
+        torch.cuda.set_per_process_memory_fraction(0.75)
 
     def fresh():
         return AutoModelForCausalLM.from_pretrained(MODEL, revision=REVISION, dtype=torch.float32).to(device)
@@ -160,17 +182,17 @@ def run(store: Path, people_n: int = 200, seed: int = 0, exact: bool = False) ->
     started = time.time()
     base = fresh()
     base.eval()
-    r_base = ranks(base, tokenizer, people, seed, exact)
+    r_base = ranks(base, tokenizer, people, seed)
     del base
     torch.cuda.empty_cache()
     model = _fine_tune(fresh(), tokenizer, logs, epochs=2, seed=seed)
-    r_trained = ranks(model, tokenizer, people, seed, exact)
+    r_trained = ranks(model, tokenizer, people, seed)
     fake = _fine_tune(model, tokenizer, kept, epochs=1, seed=seed + 1)
-    r_fake = ranks(fake, tokenizer, people, seed, exact)
+    r_fake = ranks(fake, tokenizer, people, seed)
     del model, fake
     torch.cuda.empty_cache()
     retrained = _fine_tune(fresh(), tokenizer, kept, epochs=2, seed=seed)
-    r_retrained = ranks(retrained, tokenizer, people, seed, exact)
+    r_retrained = ranks(retrained, tokenizer, people, seed)
     rows = []
     for p, a, b, c, d in zip(people, r_base, r_trained, r_fake, r_retrained, strict=True):
         rows.append({"pid": p["pid"], "repeats": p["repeats"], "trained": p["trained"], "withdraws": p["withdraws"],
@@ -201,9 +223,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--store", type=Path, required=True)
     parser.add_argument("--people", type=int, default=200)
-    parser.add_argument("--exact", action="store_true", help="rank among tokens other keys would have drawn")
+    parser.add_argument("--exact", action="store_true", help="the untrained model alone, against tokens other keys would have drawn")
     args = parser.parse_args()
-    result = run(args.store, args.people, exact=args.exact)
+    result = untrained(args.store, args.people) if args.exact else run(args.store, args.people)
     out = ROOT / "results" / ("training-exposure-exact.json" if args.exact else "training-exposure.json")
     out.write_text(json.dumps(result, indent=1) + "\n", newline="\n")
     print(json.dumps(result["summary"], indent=1))

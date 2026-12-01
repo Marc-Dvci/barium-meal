@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: 2026 Marc Donovici
+# SPDX-License-Identifier: Apache-2.0
+#
+# The whole artefact from an empty machine: the cohort from the foundation's recipe, the models, the held-out run, the
+# language-model results from the cached answers, the page. Then a comparison with the results in the repository.
+name: Rebuild
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the image
+        run: docker build -t barium-meal .
+      - name: Rebuild everything
+        run: |
+          mkdir -p out && chmod 777 out
+          docker run --rm -v "$PWD/out:/app/out" barium-meal make rebuild
+      - name: Compare with the committed results
+        if: always()
+        run: |
+          python3 scripts/compare.py results/heldout out/heldout | tee compare.txt
+          { echo "## Rebuild from an empty machine"; echo '```'; cat compare.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: rebuilt-results
+          path: out
