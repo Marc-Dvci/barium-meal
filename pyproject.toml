@@ -9,7 +9,17 @@ readme = "README.md"
 requires-python = ">=3.12,<3.13"
 license = "Apache-2.0"
 authors = [{ name = "Marc Donovici" }]
-dependencies = []
+dependencies = [
+    "cryptography>=50.0.2",
+    "httpx>=0.29.0",
+    "lightgbm>=4.7.0",
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.5",
+    "orjson>=3.13.0",
+    "pandas>=3.1.2",
+    "scikit-learn>=1.9.1",
+    "scipy>=1.18.1",
+]
 
 [project.scripts]
 barium = "barium.cli:main"
@@ -28,3 +38,10 @@ addopts = "-q"
 [tool.ruff]
 line-length = 110
 target-version = "py312"
+
+[dependency-groups]
+dev = [
+    "hypothesis>=6.170.27",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
