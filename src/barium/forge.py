@@ -3,25 +3,29 @@
 """Echo decoys forged from the person's own record.
 
 A decoy is a whole encounter unit copied from one of the person's own encounters (the template), moved to a new
-date, with every value drawn from the person's own trajectory and every note rebuilt for that date. Decoys are
-*echoes*: they add no diagnosis, no drug and no value outside the range the person's record already holds.
+date, with every value drawn from the person's own readings and its note rebuilt for that date. Decoys are
+*echoes*: they add no diagnosis, no drug, no vaccine and no value outside the range the person's record holds.
 
-Placement rules:
+Placement follows the rhythm of the record. Encounters of one type recur on a lattice of typical gaps (7, 14, 28,
+91 or 371 days, for example), so a decoy of that type is placed only where both its gap to the previous and to
+the next encounter of the same type are typical gaps for that type: it fills a missed beat or extends a series by
+one beat.
 
-- The template is an outpatient, home or virtual encounter with a clinical note and without a new diagnosis,
-  vaccine, imaging study, device or in-clinic drug administration.
-- The new date sits one typical same-type gap away from the template, on a day with no other encounter, between
-  the person's first and last encounter, in a stretch where the notes on both sides agree on the person's
-  conditions, medications and social history.
-- Prescriptions in the template are kept only if the same drug was prescribed both before and after the new date.
+What the decoy keeps from the template: the visit's structure, procedures and reports. What it takes from the
+record at the new date: values (the person's interpolated trajectory plus one of the person's own residuals), the
+person sections of the note (from the latest real note before the date), age and date. What it drops: new
+diagnoses, vaccines, in-clinic drugs, devices and imaging, with their lines in the note, and any prescription for
+a drug the person was not prescribed both before and after the new date.
 """
 
 from __future__ import annotations
 
 import copy
 import datetime as dt
-import math
+import itertools
 import re
+from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
@@ -30,14 +34,18 @@ from .fhir import Person, Unit, note_text, parse_time, set_note_text
 from .keys import DeviceKey
 
 TEMPLATE_CLASSES = frozenset({"AMB", "HH", "VR"})
-BLOCKING_CHILDREN = frozenset(
+DROPPED_CHILDREN = frozenset(
     {"Condition", "Immunization", "ImagingStudy", "MedicationAdministration", "Device", "SupplyDelivery",
      "AllergyIntolerance"}
 )
 STATE_SECTIONS = ("# History of Present Illness", "# Social History", "# Allergies", "# Medications")
+MIN_CLEARANCE_DAYS = 3
 
 _DATETIME = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$")
 _AGE = re.compile(r"is a (\d+) year-old")
+
+
+Scorer = Callable[["Person", str], float]
 
 
 @dataclass
@@ -85,9 +93,44 @@ def age_on(birth: dt.date, day: dt.date) -> int:
     return day.year - birth.year - ((day.month, day.day) < (birth.month, birth.day))
 
 
-def rebuild_note(template: str, neighbour: str, new_day: dt.date, birth: dt.date) -> str:
-    """Visit sections from the template, person sections from the neighbouring real note, date and age updated."""
-    state = dict(split_sections(neighbour))
+def prune_plan(text: str, dropped: set[str], dropped_rx: set[str]) -> str:
+    """Removes the note lines of dropped children: new findings, vaccines and dropped prescriptions."""
+    lines = text.split("\n")
+    out: list[str] = []
+    in_rx = False
+    for line in lines:
+        if "Condition" in dropped and line.startswith("Patient is presenting with"):
+            out.append("")
+            continue
+        if "Immunization" in dropped and line.startswith("Patient was given the following immunizations"):
+            out.append("")
+            continue
+        if line.startswith("The patient was prescribed the following medications"):
+            in_rx = True
+            out.append(line)
+            continue
+        if in_rx:
+            if line.startswith("- "):
+                if line[2:].strip().lower() in dropped_rx:
+                    continue
+            else:
+                in_rx = False
+        out.append(line)
+    # A prescriptions header with no item left goes too.
+    cleaned: list[str] = []
+    for i, line in enumerate(out):
+        if line.startswith("The patient was prescribed the following medications"):
+            nxt = out[i + 1] if i + 1 < len(out) else ""
+            if not nxt.startswith("- "):
+                continue
+        cleaned.append(line)
+    return "\n".join(cleaned)
+
+
+def rebuild_note(template: str, prior: str, new_day: dt.date, birth: dt.date,
+                 dropped: set[str], dropped_rx: set[str]) -> str:
+    """Visit sections from the template, person sections from the latest real note before the date."""
+    state = dict(split_sections(prior))
     parts = []
     for i, (heading, body) in enumerate(split_sections(template)):
         if i == 0:
@@ -95,72 +138,82 @@ def rebuild_note(template: str, neighbour: str, new_day: dt.date, birth: dt.date
         elif heading in STATE_SECTIONS and heading in state:
             body = state[heading]
         parts.append((heading, body))
-    text = join_sections(parts)
+    text = prune_plan(join_sections(parts), dropped, dropped_rx)
     return _AGE.sub(f"is a {age_on(birth, new_day)} year-old", text, count=1)
 
 
 # Values ------------------------------------------------------------------------------------------------------
 
 
-def _decimals(value: float | int) -> int:
+def _decimals(value: float) -> int:
     text = repr(value)
     return len(text.split(".")[1]) if "." in text and "e" not in text else 0
 
 
-def _series(person: Person) -> dict[str, list[tuple[float, float]]]:
-    """Per observation code (and component code), the person's real values as (day number, value)."""
-    out: dict[str, list[tuple[float, float]]] = {}
+def _round_like(value: float, like: float) -> float | int:
+    places = _decimals(like)
+    if places == 0:
+        return round(value)
+    return round(value, places)
+
+
+class Series:
+    """The person's readings of one code: interpolation at a day plus one of the person's own residuals."""
+
+    def __init__(self, points: list[tuple[float, float]]):
+        points = sorted(points)
+        self.days = np.array([p[0] for p in points])
+        self.vals = np.array([p[1] for p in points])
+        self.residuals = self._loo_residuals()
+
+    def _loo_residuals(self) -> np.ndarray:
+        d, v = self.days, self.vals
+        res = []
+        for k in range(1, len(v) - 1):
+            span = d[k + 1] - d[k - 1]
+            w = 0.5 if span <= 0 else (d[k + 1] - d[k]) / span
+            res.append(v[k] - (w * v[k - 1] + (1 - w) * v[k + 1]))
+        return np.array(res)
+
+    def predict(self, day: float) -> float:
+        d, v = self.days, self.vals
+        j = int(np.searchsorted(d, day))
+        if j == 0:
+            return float(v[0])
+        if j >= len(d):
+            return float(v[-1])
+        span = d[j] - d[j - 1]
+        w = 1.0 if span <= 0 else float((d[j] - day) / span)
+        return float(w * v[j - 1] + (1 - w) * v[j])
+
+    def draw(self, day: float, rng: np.random.Generator) -> float:
+        lo, hi = float(self.vals.min()), float(self.vals.max())
+        base = self.predict(day)
+        if len(self.residuals) < 3:
+            return base
+        for _ in range(12):
+            value = base + float(self.residuals[int(rng.integers(len(self.residuals)))])
+            if lo <= value <= hi:
+                return value
+        return min(hi, max(lo, value))
+
+
+def _series(person: Person) -> dict[str, Series]:
+    raw: dict[str, list[tuple[float, float]]] = {}
     for unit in person.units:
         for obs in unit.observations():
             day = parse_time(obs["effectiveDateTime"]).timestamp() / 86400.0
             code = obs["code"]["coding"][0]["code"]
             if "valueQuantity" in obs:
-                out.setdefault(code, []).append((day, float(obs["valueQuantity"]["value"])))
+                raw.setdefault(code, []).append((day, float(obs["valueQuantity"]["value"])))
             for comp in obs.get("component", []):
                 if "valueQuantity" in comp:
                     key = code + "|" + comp["code"]["coding"][0]["code"]
-                    out.setdefault(key, []).append((day, float(comp["valueQuantity"]["value"])))
-    for key in out:
-        out[key].sort()
-    return out
+                    raw.setdefault(key, []).append((day, float(comp["valueQuantity"]["value"])))
+    return {code: Series(points) for code, points in raw.items()}
 
 
-def echo_value(points: list[tuple[float, float]], day: float, rng: np.random.Generator) -> float | None:
-    """A value at `day` from the person's own series: interpolation plus noise of the series' own size.
-
-    The interpolated value of two noisy neighbours has less variance than a real reading, so the added noise
-    restores the missing part: var(added) = sd^2 * (1 - w^2 - (1 - w)^2) for interpolation weight w.
-    """
-    if not points:
-        return None
-    days = np.array([p[0] for p in points])
-    vals = np.array([p[1] for p in points])
-    lo, hi = float(vals.min()), float(vals.max())
-    if len(points) == 1:
-        return float(vals[0])
-    sd = float(np.std(np.diff(vals)) / math.sqrt(2)) if len(points) >= 3 else 0.0
-    j = int(np.searchsorted(days, day))
-    if j == 0:
-        base, w = vals[0], 1.0
-    elif j >= len(days):
-        base, w = vals[-1], 1.0
-    else:
-        span = days[j] - days[j - 1]
-        w = 1.0 if span <= 0 else float((days[j] - day) / span)
-        base = w * vals[j - 1] + (1 - w) * vals[j]
-    spread = sd * math.sqrt(max(0.0, 1 - w * w - (1 - w) ** 2)) if 0 < w < 1 else sd
-    value = float(base + rng.normal(0.0, spread)) if spread > 0 else float(base)
-    return min(hi, max(lo, value))
-
-
-def _round_like(value: float, like: float | int) -> float | int:
-    places = _decimals(like)
-    if places == 0:
-        return int(round(value))
-    return round(value, places)
-
-
-# Time --------------------------------------------------------------------------------------------------------
+# Time and identifiers ----------------------------------------------------------------------------------------
 
 
 def _shift(node, delta: dt.timedelta):
@@ -172,9 +225,8 @@ def _shift(node, delta: dt.timedelta):
     if isinstance(node, str) and _DATETIME.match(node):
         moved = parse_time(node) + delta
         frac = node[19:].split("+")[0].split("-")[0].split("Z")[0]
-        out = moved.strftime("%Y-%m-%dT%H:%M:%S") + frac
-        tz = node[len(node) - 6:] if node[-6] in "+-" else "Z"
-        return out + tz
+        tz = node[-6:] if node[-6] in "+-" else "Z"
+        return moved.strftime("%Y-%m-%dT%H:%M:%S") + frac + tz
     return node
 
 
@@ -191,27 +243,34 @@ def _remap(node, mapping: dict[str, str]):
     return node
 
 
-# Placement ---------------------------------------------------------------------------------------------------
+# Rhythm ------------------------------------------------------------------------------------------------------
+
+
+def type_gaps(people: list[Person], share: float = 0.01, cap: int = 40) -> dict[str, list[int]]:
+    """Typical same-type gaps in days per encounter type, from a population of records.
+
+    A gap is typical for a type when it accounts for at least `share` of that type's gaps; at most `cap` gaps
+    are kept per type.
+    """
+    counts: dict[str, Counter] = {}
+    for person in people:
+        days: dict[str, list[int]] = {}
+        for unit in person.units:
+            days.setdefault(unit.type_code, []).append(unit.start.date().toordinal())
+        for code, ds in days.items():
+            ds = sorted(set(ds))
+            counts.setdefault(code, Counter()).update(b - a for a, b in itertools.pairwise(ds))
+    table = {}
+    for code, counter in counts.items():
+        total = sum(counter.values())
+        kept = [g for g, n in counter.most_common(cap) if n >= share * total and g > 0]
+        if kept:
+            table[code] = sorted(kept)
+    return table
 
 
 def _eligible(unit: Unit) -> bool:
-    return (
-        unit.class_code in TEMPLATE_CLASSES
-        and unit.note() is not None
-        and not (set(unit.child_types()) & BLOCKING_CHILDREN)
-    )
-
-
-def _same_type_gaps(person: Person) -> dict[str, list[int]]:
-    days: dict[str, list[int]] = {}
-    for unit in person.units:
-        days.setdefault(unit.type_code, []).append(unit.start.date().toordinal())
-    gaps = {}
-    for code, ds in days.items():
-        ds = sorted(set(ds))
-        if len(ds) >= 2:
-            gaps[code] = [b - a for a, b in zip(ds, ds[1:]) if b > a]
-    return gaps
+    return unit.class_code in TEMPLATE_CLASSES and unit.note() is not None
 
 
 def _rx_span(person: Person) -> dict[str, tuple[int, int]]:
@@ -229,100 +288,162 @@ def _rx_span(person: Person) -> dict[str, tuple[int, int]]:
 class Forge:
     """Forges echo decoys for one person under the device key."""
 
-    def __init__(self, person: Person, key: DeviceKey, fallback_gaps: list[int] | None = None):
+    def __init__(self, person: Person, key: DeviceKey, gaps: dict[str, list[int]] | None = None):
         self.person = person
         self.key = key
         self.series = _series(person)
-        self.gaps = _same_type_gaps(person)
-        self.fallback_gaps = fallback_gaps or [30, 60, 90, 120, 180, 270, 365]
         self.rx = _rx_span(person)
-        self.templates = [u for u in person.units if _eligible(u)]
-        self.taken_days = {u.start.date().toordinal() for u in person.units}
-        noted = [u for u in person.units if u.note() is not None]
-        self.noted = noted
-        self.noted_days = [u.start.date().toordinal() for u in noted]
-        self.states = [person_state(u.note() or "") for u in noted]
+        self.taken = {u.start.date().toordinal() for u in person.units}
+        self.first = person.units[0].start.date().toordinal() if person.units else 0
+        self.last = person.units[-1].start.date().toordinal() if person.units else 0
+        death = person.death
+        if death is not None:
+            self.last = min(self.last, death.date().toordinal() - 1)
+        self.by_type: dict[str, list[int]] = {}
+        for unit in person.units:
+            self.by_type.setdefault(unit.type_code, []).append(unit.start.date().toordinal())
+        own = {code: sorted({b - a for a, b in itertools.pairwise(sorted(set(ds))) if b > a})
+               for code, ds in self.by_type.items()}
+        self.gaps = {code: sorted(set(own.get(code, [])) | set((gaps or {}).get(code, [])))
+                     for code in self.by_type}
+        self.templates: dict[str, list[Unit]] = {}
+        for unit in person.units:
+            if _eligible(unit):
+                self.templates.setdefault(unit.type_code, []).append(unit)
+        self.noted = [u for u in person.units if u.note() is not None]
+        self.noted_days = [u.start.date().toordinal() for u in self.noted]
 
-    def _neighbours(self, day: int) -> tuple[Unit, Unit] | None:
+    def _prior_note(self, day: int) -> Unit | None:
         j = int(np.searchsorted(self.noted_days, day))
-        if j == 0 or j >= len(self.noted):
-            return None
-        if self.noted_days[j - 1] >= day or self.noted_days[j] <= day:
-            return None
-        if self.states[j - 1] != self.states[j]:
-            return None
-        return self.noted[j - 1], self.noted[j]
+        return self.noted[j - 1] if j > 0 else None
 
-    def _fits(self, template: Unit, day: int) -> bool:
-        if day in self.taken_days:
-            return False
-        first = self.person.units[0].start.date().toordinal()
-        last = self.person.units[-1].start.date().toordinal()
-        if not first < day < last:
-            return False
-        if self._neighbours(day) is None:
-            return False
-        for child in template.children:
-            if child["resourceType"] == "MedicationRequest" and "medicationCodeableConcept" in child:
-                code = child["medicationCodeableConcept"]["coding"][0]["code"]
-                lo, hi = self.rx.get(code, (0, -1))
-                if not lo < day < hi:
-                    return False
-        return True
+    def _allowed_gaps(self, code: str) -> set[int]:
+        """The person's own gaps for the type when the series has a rhythm, else the population's."""
+        ds = sorted(set(self.by_type[code]))
+        own = {b - a for a, b in itertools.pairwise(ds) if b > a}
+        if len(ds) >= 4:
+            return own
+        return own | set(self.gaps.get(code, []))
 
-    def forge(self, count: int, scope: str = "pool", tries: int = 200) -> list[Decoy]:
-        """Forges up to `count` decoys; fewer when the record has no room that passes the placement rules."""
+    def _clear_of_others(self, day: int) -> bool:
+        return all(abs(day - t) >= MIN_CLEARANCE_DAYS for t in self.taken)
+
+    def candidates(self, code: str) -> list[int]:
+        """Missed beats: days that split a gap of the type's series into two of its own gaps."""
+        ds = sorted(set(self.by_type.get(code, [])))
+        allowed = self._allowed_gaps(code)
+        found = set()
+        for a, b in itertools.pairwise(ds):
+            for g1 in allowed:
+                day = a + g1
+                if (b - day) in allowed and self._free(day):
+                    found.add(day)
+        # One typical gap away from any encounter of the type, for series too short to have a rhythm.
+        for anchor in ds:
+            for gap in self.gaps.get(code, []):
+                for day in (anchor - gap, anchor + gap):
+                    if self._free(day):
+                        found.add(day)
+        return sorted(found)
+
+    def _free(self, day: int) -> bool:
+        return self.first < day < self.last and self._clear_of_others(day) and self._prior_note(day) is not None
+
+    def _draw(self, rng: np.random.Generator, scope: str, index: int) -> Decoy | None:
+        codes = [c for c in sorted(self.templates) if self.candidates(c)]
+        if not codes:
+            return None
+        weights = np.array([len(self.templates[c]) for c in codes], dtype=float)
+        code = codes[int(rng.choice(len(codes), p=weights / weights.sum()))]
+        days = self.candidates(code)
+        day = days[int(rng.integers(len(days)))]
+        template = min(self.templates[code], key=lambda u: abs(u.start.date().toordinal() - day))
+        return self._build(template, day, rng, scope, index)
+
+    def forge(self, count: int, scope: str = "pool", scorer: Scorer | None = None, proposals: int = 12,
+              ) -> list[Decoy]:
+        """Forges up to `count` decoys; fewer when the record has no free day that passes the rules.
+
+        With a `scorer` (the probability that a unit is a decoy, given the copy it sits in), each decoy is chosen
+        among `proposals` drafts by importance resampling: a draft scored p gets weight (1 - p) / p, the density
+        ratio of real to forged units, so the chosen decoys follow the distribution of real units more closely.
+        """
         rng = np.random.default_rng(self.key.seed("forge", self.person.pid, scope))
         made: list[Decoy] = []
-        if not self.templates:
-            return made
-        for _ in range(count * tries):
-            if len(made) >= count:
+        while len(made) < count:
+            drafts = []
+            for _ in range(proposals if scorer else 1):
+                draft = self._draw(rng, scope, len(made))
+                if draft is not None:
+                    drafts.append(draft)
+            if not drafts:
                 break
-            template = self.templates[int(rng.integers(len(self.templates)))]
-            gaps = self.gaps.get(template.type_code) or self.fallback_gaps
-            offset = int(gaps[int(rng.integers(len(gaps)))]) * (1 if rng.random() < 0.5 else -1)
-            day = template.start.date().toordinal() + offset
-            if not self._fits(template, day):
-                continue
-            decoy = self._build(template, day, rng, scope, len(made))
-            self.taken_days.add(day)
-            made.append(decoy)
+            if scorer is None or len(drafts) == 1:
+                chosen = drafts[0]
+            else:
+                scores = np.array([scorer(with_decoys(self.person, [*made, d]), d.unit.uid) for d in drafts])
+                scores = np.clip(scores, 1e-3, 1 - 1e-3)
+                weights = np.minimum((1 - scores) / scores, 1e3)
+                chosen = drafts[int(rng.choice(len(drafts), p=weights / weights.sum()))]
+            made.append(chosen)
+            day = chosen.unit.start.date().toordinal()
+            self.taken.add(day)
+            self.by_type[chosen.unit.type_code].append(day)
         return made
 
     def _build(self, template: Unit, day: int, rng: np.random.Generator, scope: str, index: int) -> Decoy:
         person, key = self.person, self.key
         delta = dt.timedelta(days=day - template.start.date().toordinal())
-        unit_json = _shift({"encounter": template.encounter, "children": template.children}, delta)
-        unit_json = copy.deepcopy(unit_json)
+        unit_json = copy.deepcopy(_shift({"encounter": template.encounter, "children": template.children}, delta))
         new_day = dt.date.fromordinal(day)
-        target = (dt.datetime.combine(new_day, dt.time(12), dt.timezone.utc)).timestamp() / 86400.0
-        prior, _ = self._neighbours(day)  # type: ignore[misc]
-        prior_values = {
+        target = dt.datetime.combine(new_day, dt.time(12), dt.UTC).timestamp() / 86400.0
+        prior = self._prior_note(day)
+        prior_coded = {
             obs["code"]["coding"][0]["code"]: obs for obs in prior.observations() if "valueCodeableConcept" in obs
-        }
+        } if prior else {}
+        dropped: set[str] = set()
+        dropped_rx: set[str] = set()
+        kept: list[dict] = []
         for child in unit_json["children"]:
+            kind = child["resourceType"]
+            if kind in DROPPED_CHILDREN:
+                dropped.add(kind)
+                continue
+            if kind == "MedicationRequest" and "medicationCodeableConcept" in child:
+                code = child["medicationCodeableConcept"]["coding"][0]["code"]
+                lo, hi = self.rx.get(code, (0, -1))
+                if not lo < day < hi:
+                    dropped_rx.add(child["medicationCodeableConcept"]["text"].strip().lower())
+                    continue
+            kept.append(child)
+        unit_json["children"] = kept
+        for child in kept:
             kind = child["resourceType"]
             if kind == "Observation":
                 code = child["code"]["coding"][0]["code"]
-                if "valueQuantity" in child:
-                    v = echo_value(self.series.get(code, []), target, rng)
-                    if v is not None:
-                        child["valueQuantity"]["value"] = _round_like(v, child["valueQuantity"]["value"])
-                if "valueCodeableConcept" in child and code in prior_values:
-                    child["valueCodeableConcept"] = copy.deepcopy(prior_values[code]["valueCodeableConcept"])
+                if "valueQuantity" in child and code in self.series:
+                    v = self.series[code].draw(target, rng)
+                    child["valueQuantity"]["value"] = _round_like(v, child["valueQuantity"]["value"])
+                if "valueCodeableConcept" in child and code in prior_coded:
+                    child["valueCodeableConcept"] = copy.deepcopy(prior_coded[code]["valueCodeableConcept"])
                 for comp in child.get("component", []):
-                    if "valueQuantity" in comp:
-                        ckey = code + "|" + comp["code"]["coding"][0]["code"]
-                        v = echo_value(self.series.get(ckey, []), target, rng)
-                        if v is not None:
-                            comp["valueQuantity"]["value"] = _round_like(v, comp["valueQuantity"]["value"])
+                    ckey = code + "|" + comp["code"]["coding"][0]["code"]
+                    if "valueQuantity" in comp and ckey in self.series:
+                        v = self.series[ckey].draw(target, rng)
+                        comp["valueQuantity"]["value"] = _round_like(v, comp["valueQuantity"]["value"])
             elif kind in ("DocumentReference", "DiagnosticReport"):
                 text = note_text(child)
                 if text is not None:
-                    set_note_text(child, rebuild_note(text, prior.note() or text, new_day, person.birth))
+                    prior_text = prior.note() if prior else None
+                    set_note_text(child, rebuild_note(text, prior_text or text, new_day, person.birth,
+                                                      dropped, dropped_rx))
+        # Reports list their results; drop references to results that were not kept.
+        kept_refs = {"urn:uuid:" + c["id"] for c in kept}
+        for child in kept:
+            if child["resourceType"] == "DiagnosticReport" and "result" in child:
+                child["result"] = [r for r in child["result"] if r.get("reference") in kept_refs]
         mapping: dict[str, str] = {}
-        for n, res in enumerate([unit_json["encounter"], *unit_json["children"]]):
+        for n, res in enumerate([unit_json["encounter"], *kept]):
             old = res["id"]
             nonce = key.prf("nonce", person.pid, scope, str(index), str(n))
             if old.startswith(person.prefix):

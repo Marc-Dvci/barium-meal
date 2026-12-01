@@ -16,8 +16,8 @@ from pathlib import Path
 
 import orjson
 
-WINDOW_START = dt.datetime(2016, 1, 1, tzinfo=dt.timezone.utc)
-WINDOW_END = dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc)
+WINDOW_START = dt.datetime(2016, 1, 1, tzinfo=dt.UTC)
+WINDOW_END = dt.datetime(2026, 1, 1, tzinfo=dt.UTC)
 
 # Financial and bookkeeping resources are not part of the clinical record the twin keeps.
 DROPPED_TYPES = frozenset({"Claim", "ExplanationOfBenefit", "Provenance", "CareTeam", "CarePlan"})
@@ -25,7 +25,7 @@ DROPPED_TYPES = frozenset({"Claim", "ExplanationOfBenefit", "Provenance", "CareT
 
 def parse_time(value: str) -> dt.datetime:
     """Parses a FHIR dateTime or instant into an aware datetime."""
-    return dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+    return dt.datetime.fromisoformat(value)
 
 
 def encounter_reference(resource: dict) -> str | None:

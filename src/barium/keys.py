@@ -17,11 +17,7 @@ from dataclasses import dataclass
 HEX = "0123456789abcdef"
 
 # Short, ordinary words for trap tokens; a token reads like a reference label, not like a secret.
-_WORDS = (
-    "amber birch cedar delta ember fern garnet harbor iris juniper kestrel linden maple nectar onyx pine quartz "
-    "rowan sage tamarack umber vale willow yarrow zephyr aster basil clover dune elm flint grove heron indigo jade "
-    "kite lark moss north oak plover quill reed slate thistle upland vetch wren"
-).split()
+_WORDS = ["amber", "birch", "cedar", "delta", "ember", "fern", "garnet", "harbor", "iris", "juniper", "kestrel", "linden", "maple", "nectar", "onyx", "pine", "quartz", "rowan", "sage", "tamarack", "umber", "vale", "willow", "yarrow", "zephyr", "aster", "basil", "clover", "dune", "elm", "flint", "grove", "heron", "indigo", "jade", "kite", "lark", "moss", "north", "oak", "plover", "quill", "reed", "slate", "thistle", "upland", "vetch", "wren"]
 
 
 @dataclass(frozen=True)
