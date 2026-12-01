@@ -2,8 +2,982 @@
  "split": "heldout",
  "people": 60,
  "max_visits": 80,
- "judges": {},
- "washers": {},
+ "judges": {
+  "qwen4-max": {
+   "auc": 0.8021931003584231,
+   "low": 0.7666770987625283,
+   "high": 0.8401682407284735,
+   "visits": 2532,
+   "decoys": 300
+  },
+  "qwen3.8-flash": {
+   "auc": 0.6820415173237754,
+   "low": 0.6415204401162832,
+   "high": 0.7204855973527915,
+   "visits": 2532,
+   "decoys": 300
+  },
+  "qwen3.8-27b": {
+   "auc": 0.6688851553166069,
+   "low": 0.6306944137917183,
+   "high": 0.7092720571565099,
+   "visits": 2532,
+   "decoys": 300
+  }
+ },
+ "washers": {
+  "qwen4-max": {
+   "runs": 20,
+   "caught": 20,
+   "rate": 1.0,
+   "low": 0.8315665290169147,
+   "high": 1.0,
+   "caught_first": 20,
+   "innocent_named": 0,
+   "readings_each": 1000.0,
+   "returned": 1000.0,
+   "median_distortion": 0.32743090040130285,
+   "values_over_limit": 87,
+   "values": 20000,
+   "median_log_e": 124.935,
+   "rows": [
+    {
+     "copy": "device",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 4,
+     "changed": 960,
+     "distortion": 0.37972385989024265,
+     "log_e": 93.75,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "device"
+     ]
+    },
+    {
+     "copy": "backup-1",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 51,
+     "changed": 1000,
+     "distortion": 0.3606753985051927,
+     "log_e": 79.03,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "backup-1"
+     ]
+    },
+    {
+     "copy": "backup-2",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 815,
+     "distortion": 0.2871752732359541,
+     "log_e": 205.04,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "backup-2"
+     ]
+    },
+    {
+     "copy": "cloud-sync",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 1,
+     "changed": 865,
+     "distortion": 0.28759100888201755,
+     "log_e": 241.96,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "cloud-sync"
+     ]
+    },
+    {
+     "copy": "device",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 1,
+     "changed": 945,
+     "distortion": 0.3567146321218167,
+     "log_e": 110.58,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "device"
+     ]
+    },
+    {
+     "copy": "backup-1",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 2,
+     "changed": 839,
+     "distortion": 0.3051087727071524,
+     "log_e": 120.15,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "backup-1"
+     ]
+    },
+    {
+     "copy": "backup-2",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 964,
+     "distortion": 0.41201110661146434,
+     "log_e": 85.93,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "backup-2"
+     ]
+    },
+    {
+     "copy": "cloud-sync",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 884,
+     "distortion": 0.3184991577988488,
+     "log_e": 203.35,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "cloud-sync"
+     ]
+    },
+    {
+     "copy": "device",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 820,
+     "distortion": 0.3099039336059466,
+     "log_e": 195.8,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "device"
+     ]
+    },
+    {
+     "copy": "backup-1",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 8,
+     "changed": 897,
+     "distortion": 0.33335545304988135,
+     "log_e": 128.48,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "backup-1"
+     ]
+    },
+    {
+     "copy": "backup-2",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 822,
+     "distortion": 0.2767803876834406,
+     "log_e": 225.6,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "backup-2"
+     ]
+    },
+    {
+     "copy": "cloud-sync",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 1,
+     "changed": 872,
+     "distortion": 0.3371040347963911,
+     "log_e": 114.94,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "cloud-sync"
+     ]
+    },
+    {
+     "copy": "device",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 912,
+     "distortion": 0.2929300041459425,
+     "log_e": 165.82,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "device"
+     ]
+    },
+    {
+     "copy": "backup-1",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 5,
+     "changed": 879,
+     "distortion": 0.32150634775272435,
+     "log_e": 157.17,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "backup-1"
+     ]
+    },
+    {
+     "copy": "backup-2",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 932,
+     "distortion": 0.3752509409293918,
+     "log_e": 83.41,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "backup-2"
+     ]
+    },
+    {
+     "copy": "cloud-sync",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 8,
+     "changed": 664,
+     "distortion": 0.28358903930471613,
+     "log_e": 305.05,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "cloud-sync"
+     ]
+    },
+    {
+     "copy": "device",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 951,
+     "distortion": 0.40596228614088664,
+     "log_e": 69.47,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "device"
+     ]
+    },
+    {
+     "copy": "backup-1",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 5,
+     "changed": 955,
+     "distortion": 0.3083067137112837,
+     "log_e": 136.07,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "backup-1"
+     ]
+    },
+    {
+     "copy": "backup-2",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 920,
+     "distortion": 0.33699622846675026,
+     "log_e": 84.29,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "backup-2"
+     ]
+    },
+    {
+     "copy": "cloud-sync",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 1,
+     "changed": 863,
+     "distortion": 0.3514698535917686,
+     "log_e": 121.39,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "cloud-sync"
+     ]
+    }
+   ]
+  },
+  "qwen3.8-flash": {
+   "runs": 20,
+   "caught": 20,
+   "rate": 1.0,
+   "low": 0.8315665290169147,
+   "high": 1.0,
+   "caught_first": 20,
+   "innocent_named": 0,
+   "readings_each": 1000.0,
+   "returned": 1000.0,
+   "median_distortion": 0.2598339349479194,
+   "values_over_limit": 253,
+   "values": 19750,
+   "median_log_e": 308.355,
+   "rows": [
+    {
+     "copy": "device",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 1,
+     "changed": 893,
+     "distortion": 0.24695789177515973,
+     "log_e": 507.37,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "device"
+     ]
+    },
+    {
+     "copy": "backup-1",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 818,
+     "distortion": 0.2542185774939271,
+     "log_e": 269.06,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "backup-1"
+     ]
+    },
+    {
+     "copy": "backup-2",
+     "given": 1000,
+     "returned": 750,
+     "factors": 750,
+     "over_limit": 0,
+     "changed": 627,
+     "distortion": 0.2618961486466289,
+     "log_e": 233.84,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "backup-2"
+     ]
+    },
+    {
+     "copy": "cloud-sync",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 764,
+     "distortion": 0.23146883102710755,
+     "log_e": 561.14,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "cloud-sync"
+     ]
+    },
+    {
+     "copy": "device",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 841,
+     "distortion": 0.25356388128300805,
+     "log_e": 357.81,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "device"
+     ]
+    },
+    {
+     "copy": "backup-1",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 999,
+     "over_limit": 1,
+     "changed": 805,
+     "distortion": 0.2763936199800722,
+     "log_e": 438.4,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "backup-1"
+     ]
+    },
+    {
+     "copy": "backup-2",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 990,
+     "distortion": 0.28058776686467557,
+     "log_e": 268.26,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "backup-2"
+     ]
+    },
+    {
+     "copy": "cloud-sync",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 882,
+     "distortion": 0.268955826481013,
+     "log_e": 305.76,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "cloud-sync"
+     ]
+    },
+    {
+     "copy": "device",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 788,
+     "distortion": 0.2525452717619816,
+     "log_e": 494.67,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "device"
+     ]
+    },
+    {
+     "copy": "backup-1",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 797,
+     "distortion": 0.2774989725841385,
+     "log_e": 306.39,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "backup-1"
+     ]
+    },
+    {
+     "copy": "backup-2",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 890,
+     "distortion": 0.2801508540932713,
+     "log_e": 207.36,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "backup-2"
+     ]
+    },
+    {
+     "copy": "cloud-sync",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 1,
+     "changed": 827,
+     "distortion": 0.3177923243441725,
+     "log_e": 266.24,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "cloud-sync"
+     ]
+    },
+    {
+     "copy": "device",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 748,
+     "distortion": 0.22796295716015405,
+     "log_e": 605.64,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "device"
+     ]
+    },
+    {
+     "copy": "backup-1",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 937,
+     "distortion": 0.308191990605489,
+     "log_e": 163.81,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "backup-1"
+     ]
+    },
+    {
+     "copy": "backup-2",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 875,
+     "distortion": 0.2577717212492099,
+     "log_e": 310.32,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "backup-2"
+     ]
+    },
+    {
+     "copy": "cloud-sync",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 754,
+     "over_limit": 249,
+     "changed": 810,
+     "distortion": 1070.063481990875,
+     "log_e": 348.85,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "cloud-sync"
+     ]
+    },
+    {
+     "copy": "device",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 1,
+     "changed": 843,
+     "distortion": 0.2891866227358279,
+     "log_e": 256.85,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "device"
+     ]
+    },
+    {
+     "copy": "backup-1",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 839,
+     "distortion": 0.24697448545347064,
+     "log_e": 416.34,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "backup-1"
+     ]
+    },
+    {
+     "copy": "backup-2",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 947,
+     "distortion": 0.2503210063663058,
+     "log_e": 273.36,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "backup-2"
+     ]
+    },
+    {
+     "copy": "cloud-sync",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 745,
+     "distortion": 0.25395054080364526,
+     "log_e": 557.77,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "cloud-sync"
+     ]
+    }
+   ]
+  },
+  "qwen3.8-27b": {
+   "runs": 20,
+   "caught": 20,
+   "rate": 1.0,
+   "low": 0.8315665290169147,
+   "high": 1.0,
+   "caught_first": 20,
+   "innocent_named": 0,
+   "readings_each": 1000.0,
+   "returned": 1000.0,
+   "median_distortion": 0.29552210407702206,
+   "values_over_limit": 6,
+   "values": 19500,
+   "median_log_e": 259.235,
+   "rows": [
+    {
+     "copy": "device",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 999,
+     "distortion": 0.31239805456528613,
+     "log_e": 209.71,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "device"
+     ]
+    },
+    {
+     "copy": "backup-1",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 1000,
+     "distortion": 0.2791307226174969,
+     "log_e": 257.23,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "backup-1"
+     ]
+    },
+    {
+     "copy": "backup-2",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 1000,
+     "distortion": 0.2548431321171654,
+     "log_e": 353.15,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "backup-2"
+     ]
+    },
+    {
+     "copy": "cloud-sync",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 1000,
+     "distortion": 0.3249930136048437,
+     "log_e": 128.7,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "cloud-sync"
+     ]
+    },
+    {
+     "copy": "device",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 1000,
+     "distortion": 0.2703382047066415,
+     "log_e": 392.19,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "device"
+     ]
+    },
+    {
+     "copy": "backup-1",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 997,
+     "distortion": 0.30608077484983653,
+     "log_e": 261.24,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "backup-1"
+     ]
+    },
+    {
+     "copy": "backup-2",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 1000,
+     "distortion": 0.2800009312882641,
+     "log_e": 283.85,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "backup-2"
+     ]
+    },
+    {
+     "copy": "cloud-sync",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 1,
+     "changed": 1000,
+     "distortion": 0.3174080055795377,
+     "log_e": 231.61,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "cloud-sync"
+     ]
+    },
+    {
+     "copy": "device",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 1,
+     "changed": 962,
+     "distortion": 0.2677630286901733,
+     "log_e": 271.35,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "device"
+     ]
+    },
+    {
+     "copy": "backup-1",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 1000,
+     "distortion": 0.38493223679501976,
+     "log_e": 106.81,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "backup-1"
+     ]
+    },
+    {
+     "copy": "backup-2",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 940,
+     "distortion": 0.2557395435274419,
+     "log_e": 389.42,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "backup-2"
+     ]
+    },
+    {
+     "copy": "cloud-sync",
+     "given": 1000,
+     "returned": 750,
+     "factors": 750,
+     "over_limit": 0,
+     "changed": 750,
+     "distortion": 0.29909059565674667,
+     "log_e": 182.24,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "cloud-sync"
+     ]
+    },
+    {
+     "copy": "device",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 1000,
+     "distortion": 0.34094628681078726,
+     "log_e": 109.92,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "device"
+     ]
+    },
+    {
+     "copy": "backup-1",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 3,
+     "changed": 928,
+     "distortion": 0.2919536124972974,
+     "log_e": 262.99,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "backup-1"
+     ]
+    },
+    {
+     "copy": "backup-2",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 1000,
+     "distortion": 0.2496529322768742,
+     "log_e": 364.9,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "backup-2"
+     ]
+    },
+    {
+     "copy": "cloud-sync",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 1,
+     "changed": 1000,
+     "distortion": 0.33365150788897635,
+     "log_e": 173.37,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "cloud-sync"
+     ]
+    },
+    {
+     "copy": "device",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 921,
+     "distortion": 0.30513038596910175,
+     "log_e": 220.9,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "device"
+     ]
+    },
+    {
+     "copy": "backup-1",
+     "given": 1000,
+     "returned": 750,
+     "factors": 750,
+     "over_limit": 0,
+     "changed": 711,
+     "distortion": 0.30608446531115346,
+     "log_e": 141.74,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "backup-1"
+     ]
+    },
+    {
+     "copy": "backup-2",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 840,
+     "distortion": 0.24169594049365173,
+     "log_e": 566.02,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "backup-2"
+     ]
+    },
+    {
+     "copy": "cloud-sync",
+     "given": 1000,
+     "returned": 1000,
+     "factors": 1000,
+     "over_limit": 0,
+     "changed": 1000,
+     "distortion": 0.2688440735225321,
+     "log_e": 301.48,
+     "caught": true,
+     "caught_first": true,
+     "named": [
+      "cloud-sync"
+     ]
+    }
+   ]
+  }
+ },
  "agent": {
   "model": "qwen3.8-flash",
   "runs": 60,
