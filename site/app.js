@@ -110,7 +110,8 @@ function draw(result) {
   } else {
     verdict.innerHTML = first
       ? `Caught as a first output, below the bar of output number 100,000. Evidence: ${power(combined(result.logE))}.`
-      : `Not enough yet: ${result.taken.toLocaleString("en")} readings. Evidence: ${power(combined(result.logE))}.`;
+      : `Not enough yet: ${result.taken.toLocaleString("en")} ${result.taken === 1 ? "reading" : "readings"}. `
+        + `Evidence: ${power(combined(result.logE))}.`;
     verdict.className = first ? "near" : "";
   }
   $("distortion").textContent = result.distortion.toFixed(2);

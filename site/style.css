@@ -27,7 +27,8 @@ small, .note { color: var(--soft); font-size: 15px; }
 .film a { color: #9fdcf5; }
 .stage { display: grid; grid-template-columns: minmax(340px, 460px) 1fr; gap: 56px; align-items: stretch; }
 .controls h2 { font-size: 20px; margin: 22px 0 10px; color: var(--glow); letter-spacing: 0; }
-.controls h2:first-child { margin-top: 0; }
+.controls > h2:first-child { margin-top: 0; }
+#noise-row h2 { margin-top: 22px; }
 .choices { display: flex; flex-wrap: wrap; gap: 8px 8px; }
 .choices button { font: inherit; font-size: 16px; color: #cfe3ef; background: transparent; border: 1px solid var(--line);
   padding: 7px 13px; border-radius: 999px; cursor: pointer; }
@@ -79,7 +80,7 @@ table.results th { color: var(--soft); font-weight: 600; border-bottom: 2px soli
 table.results td.n, table.results th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .yes { color: var(--ok); font-weight: 650; white-space: nowrap; }
 .no { color: var(--alarm); font-weight: 650; white-space: nowrap; }
-.big { display: grid; grid-template-columns: repeat(4, 1fr); gap: 36px; margin: 30px 0 10px; }
+.big { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 36px; margin: 30px 0 10px; }
 .big div b { display: block; font-size: 44px; letter-spacing: -0.03em; line-height: 1.05; }
 .big div span { color: var(--soft); font-size: 16px; line-height: 1.35; display: block; margin-top: 8px; }
 figure { margin: 26px 0 8px; }
