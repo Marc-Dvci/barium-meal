@@ -1,12 +1,12 @@
 # SPDX-FileCopyrightText: 2026 Marc Donovici
 # SPDX-License-Identifier: Apache-2.0
-"""Deletion on a real FHIR server, checked from the person's side with the vendor copy's decoys.
+"""Deletion on a real FHIR server, checked from the person's side.
 
-The vendor copy of each person (real units plus that copy's decoys) is written to a HAPI FHIR JPA server in Docker
-with client-assigned ids. Every resource of the person is then deleted, as a vendor would on an erasure request.
-The device probes what any client of that server can still read: the resource itself, its version history, the
-server-wide history and a search. Whatever comes back goes through the tracer. A decoy found there means the
-deleted copy is still readable, and the decoy names the copy.
+The connected app's copy of each person (wearable days with that copy's tint) is written to a HAPI FHIR JPA server in
+Docker with client-assigned ids. Every resource is then deleted, as an app would on an erasure request. The device
+probes what any client of that server can still read: the resource itself, its version history and the server-wide
+history. Whatever comes back is scored like any other output. Evidence for the app's copy means that the deleted copy
+is still readable, and names it.
 
 The run is repeated with expunge enabled and an `$expunge` of deleted resources after the deletes.
 """
@@ -22,7 +22,7 @@ import httpx
 
 from .fhir import Person
 
-IMAGE = "hapiproject/hapi:latest"
+IMAGE = "hapiproject/hapi@sha256:08afec00897a5813b165ff2e8b03ca075986493518bd7a279b9f7c0b89de152f"
 
 
 @dataclass
@@ -116,7 +116,7 @@ ids_type: dict[str, str] = {}
 
 def bundle_for(copy: Person) -> list[dict]:
     """The copy as a list of resources ready for a transaction with client-assigned ids."""
-    resources = [copy.patient] + [r for u in copy.units for r in u.resources()]
+    resources = [copy.patient] + [r for u in copy.units for r in u.resources()] + copy.daily
     ids = {r["id"] for r in resources}
     for r in resources:
         ids_type[r["id"]] = r["resourceType"]

@@ -108,12 +108,14 @@ class Unit:
 
 @dataclass
 class Person:
-    """A person's record in the window the twin keeps: the patient, background conditions and units."""
+    """A person's record in the window the twin keeps: the patient, background conditions, encounter units and
+    the daily readings of a wearable."""
 
     pid: str
     patient: dict
     background: list[dict]
     units: list[Unit]
+    daily: list[dict] = field(default_factory=list)
 
     @property
     def prefix(self) -> str:
@@ -133,6 +135,7 @@ class Person:
         out = [self.patient, *self.background]
         for unit in self.units:
             out.extend(unit.resources())
+        out.extend(self.daily)
         return out
 
     def conditions(self) -> list[dict]:
@@ -189,6 +192,7 @@ def save_person(person: Person, path: Path) -> None:
         "patient": person.patient,
         "background": person.background,
         "units": [{"encounter": u.encounter, "children": u.children} for u in person.units],
+        "daily": person.daily,
     }
     path.write_bytes(gzip.compress(orjson.dumps(doc), compresslevel=6, mtime=0))
 
@@ -196,4 +200,5 @@ def save_person(person: Person, path: Path) -> None:
 def load_person(path: Path) -> Person:
     doc = orjson.loads(gzip.decompress(path.read_bytes()))
     units = [Unit(encounter=u["encounter"], children=u["children"]) for u in doc["units"]]
-    return Person(pid=doc["pid"], patient=doc["patient"], background=doc["background"], units=units)
+    return Person(pid=doc["pid"], patient=doc["patient"], background=doc["background"], units=units,
+                  daily=doc.get("daily", []))

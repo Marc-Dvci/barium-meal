@@ -3,8 +3,8 @@
 
 [project]
 name = "barium-meal"
-version = "0.1.0"
-description = "Decoy records that show a health twin's access log is complete"
+version = "1.0.0"
+description = "Keyed changes in every copy of a health record, so that a read off the log gives itself away"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 license = "Apache-2.0"
@@ -22,7 +22,7 @@ dependencies = [
 ]
 
 [project.scripts]
-barium = "barium.cli:main"
+barium = "barium.demo:main"
 
 [build-system]
 requires = ["hatchling>=1.25"]
@@ -34,6 +34,7 @@ packages = ["src/barium"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+timeout = 300
 
 [tool.ruff]
 line-length = 110
@@ -43,6 +44,9 @@ target-version = "py312"
 dev = [
     "hypothesis>=6.170.27",
     "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "pytest-randomly>=5.1.0",
+    "pytest-timeout>=2.4.0",
     "ruff>=0.17.6",
 ]
 

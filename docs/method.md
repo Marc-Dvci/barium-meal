@@ -5,85 +5,163 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # Method
 
-This page defines what the person's device computes and why each number means what the person's view says it
-means. Code references point to `src/barium/`.
+This page defines what the person's device computes and why each number means what the person's view says it means.
+Code references point to `src/barium/`.
 
 ## Objects
 
-- **Record.** The person's FHIR R4 resources for 2016 to 2025, grouped into *encounter units*: one Encounter
-  and every resource that points to it (`fhir.py`).
-- **Device key** *K*. 32 bytes held by the device, backed up as 3-of-5 Shamir shares (`keys.py`). Every secret
-  choice below is HMAC-SHA256 under *K* with a domain label.
-- **Copies.** Every place a full or partial record lives outside the device's own working memory: the device
-  store, two backups, a cloud sync, a wearable vendor, a research export (`experiment.COPIES`).
-- **Decoys.** Encounter units forged from the person's own record (`forge.py`). Their resource ids carry a
-  32-bit tag `HMAC(K, person, nonce)` in the last 64 bits, so the device recognises a decoy from its id alone,
-  and nobody without *K* can.
-- **Trap tokens.** A short label (three ordinary words and four digits) keyed by recipient, added to everything
-  sent to that recipient (`keys.trap_token`). It is true and says nothing about the person.
-- **Monitor.** The one path to the device store that writes a log row before it returns, and strips every decoy
-  from what it returns (`monitor.py`).
-- **Log.** A hash chain with the row format and hashing of TwinLLM's audit chain, plus Ed25519-signed heads
-  (`log.py`). `interop/verify-chain.ts` checks it with TwinLLM's own `hashLink`.
+- **Record.** The person's FHIR R4 resources for 2016 to 2025, grouped into visits (one Encounter and every resource
+  that points to it), and one year of wearable days (`fhir.py`, `cohort.py`). A *reading* is one numeric value of an
+  Observation or of a panel component, carried at the precision a lab report or a device prints (`readings.py`).
+- **Device key** *K*. 32 bytes held by the device, backed up as 3-of-5 Shamir shares (`keys.py`). Every secret choice
+  below is HMAC-SHA256 under *K* with a domain label.
+- **Copies.** Every place a full or partial record lives: the device store, two backups, a cloud sync, a connected app,
+  a research export (`experiment.COPIES`).
+- **Tint.** A keyed shift of every reading, different in every copy, smaller than the person's own variation (`tint.py`).
+- **Decoys.** Visits forged from the person's own visits, hidden in the copies that nobody reads raw (`forge.py`).
+- **Trap tokens.** A true and meaningless label, keyed by recipient, in everything sent to that recipient
+  (`keys.trap_token`).
+- **Monitor.** The one path to the device store. It writes a log row, removes the decoys and restores the exact
+  readings before it returns (`monitor.py`). The device store at rest is a copy like any other, so the exact readings
+  exist only behind the monitor.
+- **Log.** A hash chain with the row format and hashing of TwinLLM's audit chain, plus Ed25519-signed heads (`log.py`).
+  `interop/verify-chain.ts` checks it with TwinLLM's own `hashLink`.
 
-## Forging
+## The tint
 
-A decoy copies one of the person's own encounters (the template) to a new day:
+For a code *c*, the twin measures `s_c`, the spread of what it cannot predict (`twin.unpredictable`). With 60 readings or
+more, it predicts each reading from the readings before and after it in its own series (and at the same hour of other
+days, for an hourly stream) and from what the other series say at the same moment, with a model fitted without that
+reading. With fewer, it uses the interpolation of the two neighbours. Of the root mean square and the median-based spread
+of what is left, the smaller counts, so that a series that stays level and sometimes jumps counts as level. Below, "the
+person's own variation" means `s_c`.
 
-1. **Day.** Encounters of one type recur on a lattice of gaps. A decoy of type *T* goes on a day that splits a gap
-   of the person's *T* series into two of the person's own *T* gaps (a missed beat); short series use the
-   population's typical gaps for *T* (`data/type-gaps.json`, from training people only).
-2. **Values.** For each reading, the person's own series of that code interpolated at the new day, plus one of the
-   person's own leave-one-out residuals for that code, kept inside the person's observed range.
-3. **Note.** Visit sections from the template; person sections (history, social history, allergies, medications)
-   from the latest real note before the day; date and age recomputed.
-4. **Dropped.** New diagnoses, vaccines, in-clinic drugs, devices, imaging and any prescription the person did
-   not hold both before and after the day, with their lines in the note.
-5. **Selection.** With a realism model (a classifier trained on earlier decoys in training people), each decoy is
-   chosen among 24 drafts by importance resampling with weight (1 - p) / p, the classifier's estimate of the
-   density ratio of real to forged units.
+In copy *j*, reading *i* of code *c* is moved by `t_ij` steps, with
 
-## Check 1: complete reads
+    t_ij = HMAC(K, "tint", person, j, reading id) mod (2 K_c + 1) - K_c
 
-A reader that skipped the monitor and read *m* of the *N* units of a copy holding *D* decoys has read
-*X* ~ Hypergeometric(*N*, *D*, *m*) decoys. If each read decoy surfaces in an output the device sees with
-probability *s*, the reader is caught with probability
+uniform on `-K_c..K_c`. A step is one unit of the last printed digit, or several when that would give more than 30 steps
+each way. `K_c` is the largest integer for which the standard deviation of the move is at most `s_c / 4`, and no reading
+moves by more than 2.5% of the code's typical size (5% for wearable readings). Where even one unit would be too much, a keyed share *q*
+of the readings is drawn from -1..1 and the rest stay, with *q* chosen so that the standard deviation is `s_c / 4`.
 
-    P(caught) = 1 - E[(1 - s)^X]                                         (stats.detect_uniform)
+**Why a quarter.** Two independent variations add in quadrature: a move a quarter the size of the existing variation
+raises the total by `sqrt(1 + 1/16) - 1 = 3.1%`. In laboratory medicine the desirable limit for analytical imprecision is
+half the within-person variation, which raises the total by 12% (Fraser and Hyltoft Petersen, *European Journal of Clinical
+Chemistry and Clinical Biochemistry*, 1993). The tint takes half of that limit.
 
-and the certificate states the smallest *m* at which this reaches 95% (`stats.m_star`).
+**Relations.** Readings fixed by others move with them: body mass index with weight, LDL with total cholesterol, HDL and
+triglycerides where the record obeys Friedewald's relation, and one measurement reported twice on a day (glucose in a
+blood and in a serum panel) moves once. Without this rule a reader could average out or solve for the moves, the attack
+that defeats database fingerprints which ignore correlations (Ji, Yilmaz, Ayday and Li, RAID 2021).
 
-A reader that ranks units with an adversary's scores and takes the least suspicious first does better. For that
-reader the device uses the adversary's measured ranking: `stats.detect_avoiding` gives the catch probability at
-each share of the copy, and `stats.unseen_share` the largest share it can take while escaping with probability
-above 5%. These are the numbers in the person's view; they do not assume perfect decoys.
+**Left alone.** Survey scores, oxygen saturation (it sits against its ceiling), and readings for which the move would be
+large relative to their own size.
 
-## Check 2: which copy
+**Restoring.** The device recomputes `t_ij` and subtracts it. Every reading comes back exactly.
 
-Each copy holds the base decoys and the groups of its codeword. A finding names the coalition whose pooled decoys
-best explain which groups surfaced (`codes.attribute`): each held decoy surfaces with the same probability rho,
-maximised per coalition; a decoy the coalition did not hold cannot surface; the smallest coalition wins ties.
+## The evidence
 
-## Check 3: pooled copies
+An output is anything the device can see: an answer, an export, a request sent to a provider, a file a holder returned,
+a page of a server's history. The device takes every number in it and ties it to one of the person's readings by date,
+name, unit and size, using the true readings only and never the moves (`evidence.Witness.of_numbers`). Each reading is
+used once. For a number `v` tied to reading *i* with true value `x`, the device computes
 
-Holders who compare copies see which decoys differ and can strip them. With codewords that are complements of
-the lines of a symmetric (v, k, 1) design, what survives is the AND of their codewords, which differs for every
-coalition of up to k - 1 holders (Trappe et al., 2003). The base group survives any comparison.
+    r_ij = f(v | x + t_ij)  /  mean over every t the key could have drawn of f(v | x + t)
 
-## Check 4: leak meter
+where `f(v | y)` says how likely a writer that saw `y` is to write `v`. The evidence against copy *j* is the product
 
-When *x* of the *D* decoys of a copy have surfaced, the share of the copy that surfaced is estimated as *x / D*
-with an exact Clopper-Pearson interval, widened by Bonferroni over the number of planned looks
-(`stats.leaked_share`). Decoys are drawn into the leaked part at the same rate as real units only to the extent
-that they cannot be told apart; the experiment measures the interval's coverage.
+    E_j = r_1j · r_2j · ... · r_nj
 
-## Check 5: trained on me
+**Validity.** Suppose the output does not depend on copy *j*: it was written from logged reads, from another copy, or
+from nothing. Then `v_1, ..., v_n` and the readings they are tied to are fixed before `t_j` matters, and the `t_ij` are
+independent draws from known distributions (they come from HMAC under a key only the device holds). For each factor the mean of `r_ij` over
+`t_ij` is exactly 1, and the factors use different `t_ij`, so the mean of `E_j` is exactly 1. By Markov's inequality
 
-A provider that trains a model on what it received memorises the recipient's trap token in proportion to how often
-it saw it. The device ranks the true token's loss among candidates of the same form; under no training the rank is
-uniform, which fixes the false-alarm rate exactly (exposure, Carlini et al., 2019).
+    P(E_j >= 1/a) <= a
+
+whatever the output says, however it was made and whatever `f` is. A bad `f` costs power, never validity. `E_j` is an
+e-value (Vovk and Wang, *Annals of Statistics* 49, 2021). `tests/test_tint_evidence.py` checks the mean by drawing
+thousands of keys against fixed outputs.
+
+**Power.** `f` is a mixture over a share of disturbed numbers and a spread of the disturbance, over the rounding steps
+the printed number may come from, and over unit conversions. The final `E_j` averages the products over the mixture, so
+the device needs to know neither whether the reader rounded nor how much noise it added.
+
+**Averages.** A figure given as the average of a code over a month or a year is scored in the same way, with the mean of
+the moves in place of one move. Its distribution has no short formula, so the device compares its own mean with 2,000
+others drawn from the same distribution and divides by the average over all of them, its own included. By exchangeability
+this ratio too has mean 1.
+
+## A lifetime
+
+The device looks at output after output. Output number *k* is given the share `1 / (k (k + 1))` of the lifetime error
+`a = 0.001`; the shares sum to 1. Some copy was read off the log when the average of the `E_j` reaches `k (k + 1) / a`.
+Copy *j* is named when `E_j`, divided by the number of copies, reaches it. Summed over every output there will ever be,
+the probability that any copy is ever named without having been read is at most 1 in 1,000.
+
+The bar grows with the logarithm of *k*: from 9.4 nats for the first output to 31.7 for output number 100,000, five a day
+for 55 years. All rates are reported at the second bar.
+
+## The certificate
+
+For each disguise, the device states in advance how many readings a reader can take before it is caught with probability
+95% (`channels.Certificate`). It draws moves at random on the person's own readings, applies the disguise, scores the
+result, and takes the smallest number of readings for which at least 97% of 100 replays pass the bar of output number
+100,000, so that the stated 95% survives the sampling error of the replays. The experiment then leaks exactly that number once and records whether the reader was caught.
+
+The eight disguises of one copy are: as they are; units converted; two significant digits; last printed digit dropped;
+uniform noise 1, 2, 3 and 4 times as wide as the moves. Two more pool copies: two holders average theirs, or take each
+reading from one of theirs at random.
+
+**Change made by the reader** is the root mean square difference from the true readings, in units of `s_c`. At 0.5 the
+readings are at the desirable limit of laboratory imprecision.
+
+## Washing
+
+The strongest reader is trained on other people whose moves it knows and predicts the moves in a copy it never saw, from
+the neighbours of each reading, the other readings of the visit, the same analyte measured another way the same day, and
+the relations between readings (`adversaries/wash.py`). The score is the share of the variance of the moves it recovers.
+For a reading that varies by `s` and a move of `s / 4`, the best possible estimate recovers `1/17 = 5.9%` when the rest
+of the record tells nothing about that reading's own variation.
+
+## Decoy visits
+
+A decoy copies one of the person's own visits (the template) to a new day:
+
+1. **Day.** Visits of one type recur on a lattice of gaps. A decoy of type *T* goes on a day that splits a gap of the
+   person's *T* series into two of the person's own *T* gaps (a missed beat); short series use the population's typical
+   gaps for *T* (`data/type-gaps.json`, from training people only). No real resource is dated on a decoy's day, in
+   either order of day and month.
+2. **Values.** The person's own series interpolated at the new day, plus one of the person's own residuals.
+3. **Note.** Visit sections from the template; person sections from the latest real note before the day.
+4. **Content.** No new diagnosis, drug, device or image. A decoy may repeat recurring findings and routine vaccines that
+   the record already holds at least twice.
+5. **Selection.** A realism model trained on earlier decoys of training people chooses among drafts.
+
+Resource ids of a decoy carry a 32-bit tag in their last 64 bits, so the device recognises a decoy from its id alone and
+nobody without *K* can. A reader that takes *m* of the *N* visits of a copy with *D* decoys is caught with probability
+`1 - P(Hypergeometric(N, D, m) = 0)` (`stats.detect_uniform`).
+
+**Which copies.** Copy *j* holds the base decoys and the groups of its Fano-plane codeword. Holders who compare copies and
+strip what differs keep the AND of their codewords, which names every coalition of up to two (Trappe, Wu, Wang and Liu,
+2003).
+
+Decoys are the marker for words: they cover a reader that passes on visits and drops every number.
+
+## The leak meter
+
+When *x* of the *D* marked readings of a copy have surfaced, the share of the copy that surfaced is `x / D` with an exact
+Clopper-Pearson interval, widened by Bonferroni over the number of planned looks (`stats.leaked_share`).
+
+## Trained on me
+
+A provider that trains a model on what it received memorises the recipient's trap token in proportion to how often it saw
+it. The device ranks the true token's loss among 999 candidates of the same form. Without training on the person the rank
+is uniform, so "rank 1 to 10" is a test with a 1% false-alarm rate by construction (exposure, Carlini and co-authors,
+USENIX Security 2019).
 
 ## Integrity
 
-A holder that dropped or altered a share rho of a copy has dropped the same share of its decoys. Asking for *k* of
-them by id catches it with probability 1 - (1 - rho)^k.
+The device restores a returned copy and compares it with the readings it recorded when it made the copy. A reading changed
+by one unit of its last digit is found.

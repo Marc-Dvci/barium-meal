@@ -13,9 +13,11 @@ one beat.
 
 What the decoy keeps from the template: the visit's structure, procedures and reports. What it takes from the
 record at the new date: values (the person's interpolated trajectory plus one of the person's own residuals), the
-person sections of the note (from the latest real note before the date), age and date. What it drops: new
-diagnoses, vaccines, in-clinic drugs, devices and imaging, with their lines in the note, and any prescription for
-a drug the person was not prescribed both before and after the new date.
+person sections of the note (from the latest real note before the date), age and date. What it drops: diagnoses,
+vaccines the record does not hold routinely, in-clinic drugs, devices and imaging, with their lines in the note, and
+any prescription for a drug the person was not prescribed both before and after the new date. What it may repeat:
+recurring findings and situations (such as "medication review due") and routine vaccines that the record already
+holds at least twice.
 """
 
 from __future__ import annotations
@@ -94,17 +96,23 @@ def age_on(birth: dt.date, day: dt.date) -> int:
     return day.year - birth.year - ((day.month, day.day) < (birth.month, birth.day))
 
 
-def prune_plan(text: str, dropped: set[str], dropped_rx: set[str]) -> str:
-    """Removes the note lines of dropped children: new findings, vaccines and dropped prescriptions."""
+def prune_plan(text: str, presenting: str | None, given: str | None, dropped_rx: set[str]) -> str:
+    """Rewrites the visit lines that list what the decoy kept.
+
+    `presenting` and `given` replace the "Patient is presenting with" and "Patient was given the following
+    immunizations" lines (an empty string removes the content and keeps the blank line, as in a real note with
+    nothing to list; None leaves the line as it is). Prescriptions in `dropped_rx` lose their bullet, and a header
+    with no bullet left goes too.
+    """
     lines = text.split("\n")
     out: list[str] = []
     in_rx = False
     for line in lines:
-        if "Condition" in dropped and line.startswith("Patient is presenting with"):
-            out.append("")
+        if presenting is not None and line.startswith("Patient is presenting with"):
+            out.append(presenting)
             continue
-        if "Immunization" in dropped and line.startswith("Patient was given the following immunizations"):
-            out.append("")
+        if given is not None and line.startswith("Patient was given the following immunizations"):
+            out.append(given)
             continue
         if line.startswith("The patient was prescribed the following medications"):
             in_rx = True
@@ -117,7 +125,6 @@ def prune_plan(text: str, dropped: set[str], dropped_rx: set[str]) -> str:
             else:
                 in_rx = False
         out.append(line)
-    # A prescriptions header with no item left goes too.
     cleaned: list[str] = []
     for i, line in enumerate(out):
         if line.startswith("The patient was prescribed the following medications"):
@@ -128,8 +135,16 @@ def prune_plan(text: str, dropped: set[str], dropped_rx: set[str]) -> str:
     return "\n".join(cleaned)
 
 
-def rebuild_note(template: str, prior: str, new_day: dt.date, birth: dt.date,
-                 dropped: set[str], dropped_rx: set[str]) -> str:
+def presenting_line(displays: list[str]) -> str:
+    return f"Patient is presenting with {', '.join(displays)}. " if displays else ""
+
+
+def given_line(displays: list[str]) -> str:
+    return f"Patient was given the following immunizations: {', '.join(displays)}. " if displays else ""
+
+
+def rebuild_note(template: str, prior: str, new_day: dt.date, birth: dt.date, presenting: str | None,
+                 given: str | None, dropped_rx: set[str]) -> str:
     """Visit sections from the template, person sections from the latest real note before the date."""
     state = dict(split_sections(prior))
     parts = []
@@ -139,7 +154,7 @@ def rebuild_note(template: str, prior: str, new_day: dt.date, birth: dt.date,
         elif heading in STATE_SECTIONS and heading in state:
             body = state[heading]
         parts.append((heading, body))
-    text = prune_plan(join_sections(parts), dropped, dropped_rx)
+    text = prune_plan(join_sections(parts), presenting, given, dropped_rx)
     return _AGE.sub(f"is a {age_on(birth, new_day)} year-old", text, count=1)
 
 
@@ -312,6 +327,7 @@ def dated_days(person: Person) -> set[int]:
         walk(unit.resources())
         days.update(range(unit.start.date().toordinal(), unit.end.date().toordinal() + 1))
     walk(person.background)
+    walk(person.daily)
     mirrored = set()
     for d in days:
         day = dt.date.fromordinal(d)
@@ -348,8 +364,26 @@ class Forge:
         for unit in person.units:
             if _eligible(unit):
                 self.templates.setdefault(unit.type_code, []).append(unit)
+        self.condition_counts: Counter = Counter()
+        self.vaccine_counts: Counter = Counter()
+        for resource in [*person.background, *(c for u in person.units for c in u.children)]:
+            if resource["resourceType"] == "Condition":
+                self.condition_counts[resource["code"]["coding"][0]["code"]] += 1
+            elif resource["resourceType"] == "Immunization":
+                self.vaccine_counts[resource["vaccineCode"]["coding"][0]["code"]] += 1
         self.noted = [u for u in person.units if u.note() is not None]
         self.noted_days = [u.start.date().toordinal() for u in self.noted]
+
+    def _echoable(self, child: dict) -> bool:
+        """Recurring findings and situations, and routine vaccines, the record already holds at least twice."""
+        if child["resourceType"] == "Condition":
+            coding = child["code"]["coding"][0]
+            display = coding.get("display", "")
+            recurring = display.endswith(("(finding)", "(situation)"))
+            return recurring and self.condition_counts[coding["code"]] >= 2
+        if child["resourceType"] == "Immunization":
+            return self.vaccine_counts[child["vaccineCode"]["coding"][0]["code"]] >= 2
+        return False
 
     def _prior_note(self, day: int) -> Unit | None:
         j = int(np.searchsorted(self.noted_days, day))
@@ -459,13 +493,25 @@ class Forge:
         prior_coded = {
             obs["code"]["coding"][0]["code"]: obs for obs in prior.observations() if "valueCodeableConcept" in obs
         } if prior else {}
-        dropped: set[str] = set()
         dropped_rx: set[str] = set()
         kept: list[dict] = []
+        conditions: list[str] | None = None
+        vaccines: list[str] | None = None
         for child in unit_json["children"]:
             kind = child["resourceType"]
+            if kind == "Condition":
+                conditions = conditions if conditions is not None else []
+                if self._echoable(child):
+                    kept.append(child)
+                    conditions.append(child["code"].get("text", child["code"]["coding"][0]["display"]).lower())
+                continue
+            if kind == "Immunization":
+                vaccines = vaccines if vaccines is not None else []
+                if self._echoable(child):
+                    kept.append(child)
+                    vaccines.append(child["vaccineCode"].get("text", "").lower())
+                continue
             if kind in DROPPED_CHILDREN:
-                dropped.add(kind)
                 continue
             if kind == "MedicationRequest" and "medicationCodeableConcept" in child:
                 code = child["medicationCodeableConcept"]["coding"][0]["code"]
@@ -493,8 +539,10 @@ class Forge:
                 text = note_text(child)
                 if text is not None:
                     prior_text = prior.note() if prior else None
-                    set_note_text(child, rebuild_note(text, prior_text or text, new_day, person.birth,
-                                                      dropped, dropped_rx))
+                    set_note_text(child, rebuild_note(
+                        text, prior_text or text, new_day, person.birth,
+                        presenting_line(conditions) if conditions is not None else None,
+                        given_line(vaccines) if vaccines is not None else None, dropped_rx))
         # Reports list their results; drop references to results that were not kept.
         kept_refs = {"urn:uuid:" + c["id"] for c in kept}
         for child in kept:
@@ -517,4 +565,5 @@ class Forge:
 def with_decoys(person: Person, decoys: list[Decoy]) -> Person:
     """A copy of the record with decoy units inserted in date order."""
     units = sorted([*person.units, *(d.unit for d in decoys)], key=lambda u: u.start)
-    return Person(pid=person.pid, patient=person.patient, background=person.background, units=units)
+    return Person(pid=person.pid, patient=person.patient, background=person.background, units=units,
+                  daily=person.daily)

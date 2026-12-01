@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Marc Donovici
+# SPDX-License-Identifier: CC0-1.0
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!PREREGISTRATION.md
+!Makefile
+!src
+!scripts
+!tests
+!data
+!interop
+!cache
+!results
+!site
+!docs
+**/__pycache__

@@ -80,7 +80,8 @@ def _fine_tune(base, tokenizer, texts: list[str], epochs: int, seed: int):
                             truncation=True, max_length=256).to(model.device)
             labels = enc["input_ids"].clone()
             labels[enc["attention_mask"] == 0] = -100
-            loss = model(**enc, labels=labels).loss
+            with torch.autocast(model.device.type, dtype=torch.bfloat16):
+                loss = model(**enc, labels=labels).loss
             loss.backward()
             opt.step()
             opt.zero_grad()
@@ -96,10 +97,11 @@ def _token_losses(model, tokenizer, tokens: list[str]) -> np.ndarray:
     n_prefix = len(tokenizer(prefix)["input_ids"])
     losses = []
     with torch.no_grad():
-        for i in range(0, len(tokens), 256):
-            chunk = [prefix + t for t in tokens[i: i + 256]]
+        for i in range(0, len(tokens), 128):
+            chunk = [prefix + t for t in tokens[i: i + 128]]
             enc = tokenizer(chunk, return_tensors="pt", padding=True).to(model.device)
-            logits = model(**enc).logits[:, :-1]
+            with torch.autocast(model.device.type, dtype=torch.bfloat16):
+                logits = model(**enc).logits[:, :-1]
             target = enc["input_ids"][:, 1:]
             mask = enc["attention_mask"][:, 1:].clone()
             mask[:, : n_prefix - 1] = 0
@@ -149,11 +151,13 @@ def run(store: Path, people_n: int = 200, seed: int = 0) -> dict:
     base.eval()
     r_base = ranks(base, tokenizer, people, seed)
     del base
+    torch.cuda.empty_cache()
     model = _fine_tune(fresh(), tokenizer, logs, epochs=2, seed=seed)
     r_trained = ranks(model, tokenizer, people, seed)
     fake = _fine_tune(model, tokenizer, kept, epochs=1, seed=seed + 1)
     r_fake = ranks(fake, tokenizer, people, seed)
     del model, fake
+    torch.cuda.empty_cache()
     retrained = _fine_tune(fresh(), tokenizer, kept, epochs=2, seed=seed)
     r_retrained = ranks(retrained, tokenizer, people, seed)
     rows = []

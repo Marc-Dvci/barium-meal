@@ -3,6 +3,7 @@
 import datetime as dt
 import json
 import re
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -49,9 +50,22 @@ def test_every_decoy_id_carries_the_tag_and_no_real_id_does(person, decoys):
     assert not any(KEY.is_decoy_id(person.pid, r["id"]) for r in person.resources())
 
 
-def test_decoys_add_no_diagnosis_vaccine_or_procedure_outside_the_template(decoys):
+def test_decoys_add_no_new_diagnosis_drug_device_or_image(person, decoys):
+    counts = Counter()
+    for r in [*person.background, *(c for u in person.units for c in u.children)]:
+        if r["resourceType"] == "Condition":
+            counts[r["code"]["coding"][0]["code"]] += 1
+        elif r["resourceType"] == "Immunization":
+            counts[r["vaccineCode"]["coding"][0]["code"]] += 1
     for d in decoys:
-        assert not set(d.unit.child_types()) & DROPPED_CHILDREN
+        for c in d.unit.children:
+            if c["resourceType"] == "Condition":
+                coding = c["code"]["coding"][0]
+                assert coding["display"].endswith(("(finding)", "(situation)")) and counts[coding["code"]] >= 2
+            elif c["resourceType"] == "Immunization":
+                assert counts[c["vaccineCode"]["coding"][0]["code"]] >= 2
+            else:
+                assert c["resourceType"] not in DROPPED_CHILDREN
 
 
 def test_decoy_values_stay_inside_the_persons_range(person, decoys):

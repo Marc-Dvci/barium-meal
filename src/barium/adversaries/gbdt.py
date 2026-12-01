@@ -65,7 +65,9 @@ def booster_scorer(model_path: str):
 def labelled_copy(path: Path, key_seed: str, rate: float, scope: str = "pool",
                   scorer_path: str | None = None) -> pd.DataFrame:
     """Features of one person's device copy under the deployed decoy plan, labelled 1 for decoys."""
-    from ..experiment import copy_of, make_plan
+    from ..experiment import COPIES, copy_of, make_plan
+    from ..readings import Precision
+    from ..tint import Tint
 
     person = load_person(path)
     key = DeviceKey.from_seed(f"{key_seed}:{person.pid}")
@@ -74,7 +76,7 @@ def labelled_copy(path: Path, key_seed: str, rate: float, scope: str = "pool",
     if plan is None:
         return pd.DataFrame()
     decoys = plan.copy_decoys(0)
-    copy = copy_of(person, decoys)
+    copy = copy_of(Tint.plan(person, key, Precision.load()).apply(COPIES[0], person), decoys)
     feats = unit_features(copy)
     decoy_ids = {d.unit.uid for d in decoys}
     feats["label"] = [int(uid in decoy_ids) for uid in feats.index]

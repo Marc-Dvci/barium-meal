@@ -12,3 +12,6 @@ __pycache__/
 *.gguf
 .env
 .env.*
+.coverage
+tests.xml
+/out/

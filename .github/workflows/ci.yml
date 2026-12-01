@@ -7,6 +7,9 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-24.04
@@ -22,5 +25,24 @@ jobs:
         run: uv run ruff check src tests scripts
       - name: Licences on every file
         run: uvx --from "reuse[charset-normalizer]" reuse lint
-      - name: Tests, including the TwinLLM hash check under Bun
-        run: uv run pytest
+      - name: Tests, with the TwinLLM hash check and the page's statistics under Bun
+        run: uv run pytest --cov=barium --cov-branch --cov-report=term --junitxml=tests.xml
+      - name: One person, six copies
+        run: uv run python -m barium.demo
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## Barium Meal"
+            uv run python - <<'PY'
+          import xml.etree.ElementTree as ET
+          s = ET.parse("tests.xml").getroot().find("testsuite")
+          print(f"{s.get('tests')} tests, {s.get('failures')} failures, {s.get('errors')} errors, {s.get('skipped')} skipped\n")
+          PY
+            echo '```'
+            uv run coverage report --include='*/tint.py,*/evidence.py,*/channels.py,*/twin.py,*/readings.py,*/monitor.py,*/log.py,*/keys.py,*/codes.py,*/trace.py,*/forge.py,*/checks.py,*/stats.py'
+            echo '```'
+            echo '```'
+            uv run python -m barium.demo
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

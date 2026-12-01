@@ -1,0 +1,56 @@
+<!-- SPDX-FileCopyrightText: 2026 Marc Donovici -->
+<!-- SPDX-License-Identifier: CC-BY-4.0 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 620" font-family="Geist, Inter, Segoe UI, Arial, sans-serif" role="img" aria-label="One blood pressure reading, 128, is stored as a different number in every copy. A logged read gets 128. An output that says 131 came from the second backup.">
+  <rect width="1240" height="620" fill="#ffffff"/>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#0b1b2b"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#b42318"/></marker>
+  </defs>
+  <!-- device -->
+  <text x="40" y="52" font-size="24" font-weight="650" fill="#0b1b2b">The person's device</text>
+  <text x="40" y="82" font-size="18" fill="#475a6b">one key, in 3-of-5 backup</text>
+  <text x="40" y="168" font-size="22" fill="#0b1b2b">systolic pressure, 4 March</text>
+  <text x="40" y="236" font-size="60" font-weight="650" fill="#0b1b2b">128</text>
+  <text x="160" y="234" font-size="20" fill="#475a6b">the exact reading</text>
+  <text x="40" y="300" font-size="18" fill="#475a6b">The twin knows how much this</text>
+  <text x="40" y="324" font-size="18" fill="#475a6b">reading varies in this person: ±10.</text>
+  <text x="40" y="348" font-size="18" fill="#475a6b">Each copy gets its own move,</text>
+  <text x="40" y="372" font-size="18" fill="#475a6b">a quarter of that at most.</text>
+  <!-- copies -->
+  <text x="430" y="52" font-size="24" font-weight="650" fill="#0b1b2b">Every copy at rest</text>
+  <g font-size="20" fill="#0b1b2b">
+    <line x1="330" y1="222" x2="420" y2="122" stroke="#0b1b2b" stroke-width="1.5" marker-end="url(#a)"/>
+    <line x1="330" y1="222" x2="420" y2="192" stroke="#0b1b2b" stroke-width="1.5" marker-end="url(#a)"/>
+    <line x1="330" y1="222" x2="420" y2="262" stroke="#0b1b2b" stroke-width="1.5" marker-end="url(#a)"/>
+    <line x1="330" y1="222" x2="420" y2="332" stroke="#0b1b2b" stroke-width="1.5" marker-end="url(#a)"/>
+    <line x1="330" y1="222" x2="420" y2="402" stroke="#0b1b2b" stroke-width="1.5" marker-end="url(#a)"/>
+    <line x1="330" y1="222" x2="420" y2="472" stroke="#0b1b2b" stroke-width="1.5" marker-end="url(#a)"/>
+    <text x="432" y="129">device store</text><text x="640" y="131" font-size="26" font-weight="600" text-anchor="end">126</text>
+    <text x="432" y="199">first backup</text><text x="640" y="201" font-size="26" font-weight="600" text-anchor="end">130</text>
+    <text x="432" y="269">second backup</text><text x="640" y="271" font-size="26" font-weight="600" text-anchor="end" fill="#b42318">131</text>
+    <text x="432" y="339">cloud sync</text><text x="640" y="341" font-size="26" font-weight="600" text-anchor="end">127</text>
+    <text x="432" y="409">connected app</text><text x="640" y="411" font-size="26" font-weight="600" text-anchor="end">129</text>
+    <text x="432" y="479">research export</text><text x="640" y="481" font-size="26" font-weight="600" text-anchor="end">125</text>
+  </g>
+  <g fill="#0b6e8f"><circle cx="664" cy="122" r="5"/><circle cx="678" cy="122" r="5"/><circle cx="664" cy="192" r="5"/><circle cx="678" cy="192" r="5"/><circle cx="664" cy="262" r="5"/><circle cx="678" cy="262" r="5"/><circle cx="664" cy="332" r="5"/><circle cx="678" cy="332" r="5"/><circle cx="436" cy="542" r="5"/><circle cx="450" cy="542" r="5"/></g>
+  <text x="466" y="548" font-size="17" fill="#475a6b">decoy visits, in copies nobody reads raw</text>
+  <!-- logged -->
+  <text x="800" y="52" font-size="24" font-weight="650" fill="#0b1b2b">Read through the log</text>
+  <line x1="700" y1="116" x2="792" y2="116" stroke="#0b1b2b" stroke-width="1.5" marker-end="url(#a)"/>
+  <text x="806" y="104" font-size="20" fill="#0b1b2b">The monitor writes a row, takes the decoys</text>
+  <text x="806" y="130" font-size="20" fill="#0b1b2b">out, puts the exact values back.</text>
+  <text x="806" y="178" font-size="34" font-weight="650" fill="#16794c">128</text>
+  <text x="878" y="176" font-size="20" fill="#475a6b">and a row on the log</text>
+  <!-- off the log -->
+  <text x="800" y="262" font-size="24" font-weight="650" fill="#b42318">Read off the log</text>
+  <line x1="700" y1="264" x2="792" y2="312" stroke="#b42318" stroke-width="2" marker-end="url(#r)"/>
+  <text x="806" y="308" font-size="20" fill="#0b1b2b">A host restores a backup and passes it on,</text>
+  <text x="806" y="334" font-size="20" fill="#0b1b2b">rounded, reworded or averaged.</text>
+  <text x="806" y="382" font-size="34" font-weight="650" fill="#b42318">131</text>
+  <text x="878" y="380" font-size="20" fill="#475a6b">and 23 more like it</text>
+  <text x="800" y="452" font-size="24" font-weight="650" fill="#0b1b2b">What the device can tell</text>
+  <text x="806" y="492" font-size="20" fill="#0b1b2b">No row explains these numbers. They are</text>
+  <text x="806" y="518" font-size="20" fill="#0b1b2b">10<tspan dy="-8" font-size="14">20</tspan><tspan dy="8"> times likelier if the second backup</tspan></text>
+  <text x="806" y="544" font-size="20" fill="#0b1b2b">was read than by chance. At most 1 lifetime</text>
+  <text x="806" y="570" font-size="20" fill="#0b1b2b">in 1,000 ever sees a false alarm.</text>
+</svg>

@@ -7,8 +7,8 @@ Three kinds of evidence, strongest first:
 1. An identifier that carries the device's tag (no registry needed).
 2. A decoy's exact content: the same code, value and time, as in a FHIR export or a database dump.
 3. In free text: a decoy's date, written in any common form, with one of that decoy's own values (in its unit
-   or a converted one) or the name of its visit type within a short distance. Decoys sit at least three days from
-   any real encounter, so their dates point at nothing real.
+   or a converted one) or the name of its visit type within a short distance. Nothing real is dated on a decoy's
+   day, so its date points at nothing else.
 """
 
 from __future__ import annotations
@@ -88,7 +88,8 @@ def signature(unit: Unit) -> Signature:
             value = q["value"]
             for form in value_forms(float(value), q.get("code", q.get("unit", ""))):
                 sig.values.append((form, _decimals(value)))
-            sig.exact.add((code, str(value), obs["effectiveDateTime"][:10]))
+            if obs["effectiveDateTime"][:10] == sig.day.isoformat():  # a visit past midnight spills onto a real day
+                sig.exact.add((code, str(value), obs["effectiveDateTime"][:10]))
     return sig
 
 

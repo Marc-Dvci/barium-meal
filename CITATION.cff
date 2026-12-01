@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 Marc Donovici
+# SPDX-License-Identifier: CC0-1.0
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Barium Meal: every read and copy of a health twin, on record"
+abstract: >-
+  A person's device puts a different, invisible change in every stored copy of their health record, below the person's
+  own reading-to-reading variation, so that a read that skipped the access log gives itself away and names the copy it
+  came from, with a false-alarm probability that holds over a lifetime of outputs.
+type: software
+authors:
+  - family-names: Donovici
+    given-names: Marc
+version: 1.0.0
+date-released: 2026-12-02
+license: Apache-2.0
+repository-code: "https://github.com/Marc-Dvci/barium-meal"
+url: "https://marc-dvci.github.io/barium-meal/"
+keywords:
+  - digital health twin
+  - access log completeness
+  - fingerprinting
+  - e-values
+  - FHIR

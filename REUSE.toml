@@ -3,7 +3,13 @@
 version = 1
 
 [[annotations]]
-path = ["uv.lock", "results/**", "data/**", "docs/figures/**", "site/**/*.png", "site/**/*.json", "site/**/*.svg", "cache/**"]
+path = ["tests/fixtures/**", "uv.lock", "results/**", "data/**", "site/**.json", "cache/**"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Marc Donovici"
 SPDX-License-Identifier = "CC0-1.0"
+
+[[annotations]]
+path = ["docs/figures/**", "site/**.png"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Marc Donovici"
+SPDX-License-Identifier = "CC-BY-4.0"
