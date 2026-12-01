@@ -174,26 +174,26 @@ def lines_llm(res: Results) -> list[str]:
     out = [(f"An agent ({a['model']}) read a copy off the log and wrote it up in prose for a doctor. The device caught "
            f"{a['caught']} of {a['runs']} write-ups and named the copy in {a['named_exactly']}. The same agent writing from "
            f"logged reads raised {g['alarms_first_output']} alarms in {g['runs']} write-ups.")]
-    for model, w in res.llm["washers"].items():
-        out.append(f"{model} was told exactly how the marks work and asked to rewrite {w['readings_each']:,.0f} readings so "
-                   f"that nobody could tell their copy, changing each by at most half the person's own variation. Caught: "
-                   f"{w['caught']} of {w['runs']}. Median change {w['median_distortion']:.2f}.")
+    if res.llm["washers"]:
+        each = ", ".join(f"{m} {w['caught']} of {w['runs']} (median change {w['median_distortion']:.2f})"
+                         for m, w in res.llm["washers"].items())
+        size = next(iter(res.llm["washers"].values()))["readings_each"]
+        out.append(f"Language models were told exactly how the marks work and asked to rewrite {size:,.0f} readings so that nobody "
+                   f"could tell their copy, changing each by at most half the person's own variation. Caught: {each}.")
     return out
 
 
 def lines_hapi(res: Results) -> list[str]:
     if not res.hapi:
         return []
-    out = []
-    for run in res.hapi["runs"]:
-        people = run["people"]
-        hist = sum(r["history"]["caught"] for r in people)
-        named = sum(r["history"]["named"] == ["connected-app"] for r in people)
-        gone = sum(r["gone"] == r["written"] for r in people)
-        mode = "with expunge" if run["expunge"] else "with ordinary deletes"
-        out.append(f"{run['server']}, {mode}: every resource answered \"gone\" for {gone} of {len(people)} people. The deleted "
-                   f"copy was still readable through version history for {hist}, and the device named the app's copy for {named}.")
-    return out
+    runs = {run["expunge"]: run for run in res.hapi["runs"]}
+    people = runs[False]["people"]
+    found = sum(r["history"]["caught"] for r in people)
+    named = sum(r["history"]["named"] == ["connected-app"] for r in people)
+    after = sum(r["history"]["caught"] or r["system_history"]["caught"] for r in runs[True]["people"])
+    return [(f"On a {runs[False]['server']}, an app's copy of {len(people)} people was deleted resource by resource, and every "
+            f"resource then answered \"gone\". Version history still served it for {found} of {len(people)}, and the device named "
+            f"the app's copy for {named}. With an expunge after the deletes, nothing of it was left for {len(people) - after}.")]
 
 
 def lines_real(res: Results) -> list[str]:
