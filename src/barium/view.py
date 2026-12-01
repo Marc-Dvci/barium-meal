@@ -407,7 +407,7 @@ of readings the person's device had stated</span></div>
                    "the decoys cover readers that pass on words only.</p>")
     out.append("<h2>The preregistered checks</h2><p>Written down, with their thresholds, before the held-out people were "
                f"opened: <a href='{REPO}/blob/main/PREREGISTRATION.md'>PREREGISTRATION.md</a>.</p><div class='scroll'>"
-               "<table class='results'><thead><tr><th></th><th>Check</th><th>Seen</th><th></th></tr></thead><tbody>")
+               "<table class='results'><thead><tr><th>No.</th><th>Check</th><th>Seen</th><th>Verdict</th></tr></thead><tbody>")
     for c in [*f["checks"], *secondary(res)]:
         mark = "<td class='yes'>holds</td>" if c["holds"] else "<td class='no'>fails</td>"
         out.append(f"<tr><td>{c['id']}</td><td>{e(c['what'])}</td><td>{e(c['seen'])}</td>{mark}</tr>")
