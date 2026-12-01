@@ -12,6 +12,7 @@ Wearables format) and become FHIR Observations. Every reading is carried at its 
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
 import json
 from pathlib import Path
@@ -91,12 +92,17 @@ def build(src: Path, wearables: Path, out: Path, table_path: Path) -> dict:
             "pid": person.pid,
             "split": split_of(person.pid),
             "units": len(person.units),
-            "sha256": hashlib.sha256(target.read_bytes()).hexdigest(),
+            "sha256": content_sha256(target),
         })
     rows.sort(key=lambda r: r["pid"])
     manifest = {"window": ["2016-01-01", "2026-01-01"], "min_units": MIN_UNITS, "people": rows}
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1), newline="\n")
     return manifest
+
+
+def content_sha256(path: Path) -> str:
+    """The hash of the record itself: gzip writes different bytes on different systems for the same content."""
+    return hashlib.sha256(gzip.decompress(path.read_bytes())).hexdigest()
 
 
 def verify(manifest_path: Path, store: Path) -> int:

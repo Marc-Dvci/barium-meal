@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """One person through every path, the copies, the cohort builder and the tables."""
 
-import hashlib
+import gzip
 import json
 from pathlib import Path
 
@@ -11,7 +11,7 @@ import pytest
 
 from barium.adversaries import wash
 from barium.adversaries.features import unit_features
-from barium.cohort import DAILY, daily_observations, split_of, verify
+from barium.cohort import DAILY, content_sha256, daily_observations, split_of, verify
 from barium.experiment import COPIES, CUSTODY, contents, load_gaps, open_case, plan_sizes, run_person, summary
 from barium.fhir import load_person, save_person
 from barium.fhir_server import bundle_for
@@ -178,7 +178,14 @@ def test_a_record_survives_saving_and_loading_byte_for_byte(person, tmp_path):
 def test_the_fixture_is_the_cohorts_own_record():
     manifest = json.loads((ROOT / "data" / "cohort-manifest.json").read_text())
     expected = {p["sha256"] for p in manifest["people"]}
-    assert hashlib.sha256(FIXTURE.read_bytes()).hexdigest() in expected
+    assert content_sha256(FIXTURE) in expected
+
+
+def test_the_hash_of_a_record_does_not_depend_on_how_it_was_compressed(tmp_path):
+    raw = gzip.decompress(FIXTURE.read_bytes())
+    (tmp_path / "fast.gz").write_bytes(gzip.compress(raw, compresslevel=1))
+    (tmp_path / "small.gz").write_bytes(gzip.compress(raw, compresslevel=9))
+    assert content_sha256(tmp_path / "fast.gz") == content_sha256(tmp_path / "small.gz") == content_sha256(FIXTURE)
 
 
 def test_readings_are_already_at_their_reporting_precision(person):
