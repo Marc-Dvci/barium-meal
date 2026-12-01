@@ -81,8 +81,9 @@ independent draws from known distributions (they come from HMAC under a key only
     P(E_j >= 1/a) <= a
 
 whatever the output says, however it was made and whatever `f` is. A bad `f` costs power, never validity. `E_j` is an
-e-value (Vovk and Wang, *Annals of Statistics* 49, 2021). `tests/test_tint_evidence.py` checks the mean by drawing
-thousands of keys against fixed outputs.
+e-value (Vovk and Wang, *Annals of Statistics* 49, 2021). `tests/test_tint_evidence.py` checks the mean by
+running every shift a key could have drawn against fixed numbers, and checks that the tie of numbers to readings does not
+depend on the key.
 
 **Power.** `f` is a mixture over a share of disturbed numbers and a spread of the disturbance, over the rounding steps
 the printed number may come from, and over unit conversions. The final `E_j` averages the products over the mixture, so

@@ -1,0 +1,496 @@
+{
+ "open_twin": "0c4f074cc13769d5121a015a1990f08e85a1e2a3",
+ "split": "heldout",
+ "people": 20,
+ "rows": [
+  {
+   "pid": "01ce818c-8f9f-924a-1db7-9925dbb3dfe3",
+   "true_accepted": true,
+   "copy_accepted": true,
+   "true_issues": {
+    "ot-unit-policy": 3,
+    "ot-unit-dimension": 365,
+    "ot-reference-unresolved-urn": 4,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3380
+   },
+   "copy_issues": {
+    "ot-unit-policy": 3,
+    "ot-unit-dimension": 365,
+    "ot-reference-unresolved-urn": 4,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3398
+   },
+   "new_rules": [],
+   "marked_readings": 1894,
+   "log_e": 3846.11,
+   "named": [
+    "device"
+   ]
+  },
+  {
+   "pid": "032000cf-30b4-7e9b-cbc7-297a9e0e6aef",
+   "true_accepted": true,
+   "copy_accepted": true,
+   "true_issues": {
+    "ot-unit-policy": 3,
+    "ot-unit-dimension": 365,
+    "ot-reference-unresolved-urn": 6,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3320
+   },
+   "copy_issues": {
+    "ot-unit-policy": 3,
+    "ot-unit-dimension": 365,
+    "ot-reference-unresolved-urn": 6,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3342
+   },
+   "new_rules": [],
+   "marked_readings": 1892,
+   "log_e": 3916.25,
+   "named": [
+    "device"
+   ]
+  },
+  {
+   "pid": "0399299d-024a-c139-e8b4-6ae7c67bc004",
+   "true_accepted": true,
+   "copy_accepted": true,
+   "true_issues": {
+    "ot-unit-policy": 2,
+    "ot-unit-dimension": 365,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3150
+   },
+   "copy_issues": {
+    "ot-unit-policy": 2,
+    "ot-unit-dimension": 365,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3186
+   },
+   "new_rules": [],
+   "marked_readings": 1857,
+   "log_e": 3538.61,
+   "named": [
+    "device"
+   ]
+  },
+  {
+   "pid": "0859291e-e7c6-078e-344c-eb0b85976448",
+   "true_accepted": true,
+   "copy_accepted": true,
+   "true_issues": {
+    "ot-unit-policy": 2,
+    "ot-unit-dimension": 365,
+    "ot-reference-unresolved-urn": 4,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3318
+   },
+   "copy_issues": {
+    "ot-unit-policy": 2,
+    "ot-unit-dimension": 365,
+    "ot-reference-unresolved-urn": 4,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3343
+   },
+   "new_rules": [],
+   "marked_readings": 1873,
+   "log_e": 3949.98,
+   "named": [
+    "device"
+   ]
+  },
+  {
+   "pid": "0abb8a95-125b-b0f6-a9db-7734cd5c8940",
+   "true_accepted": true,
+   "copy_accepted": true,
+   "true_issues": {
+    "ot-unit-policy": 3,
+    "ot-unit-dimension": 365,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3271
+   },
+   "copy_issues": {
+    "ot-unit-policy": 4,
+    "ot-unit-dimension": 365,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3329
+   },
+   "new_rules": [],
+   "marked_readings": 1918,
+   "log_e": 4153.0,
+   "named": [
+    "device"
+   ]
+  },
+  {
+   "pid": "0b490094-beb0-b779-72b1-4cadb10c19ce",
+   "true_accepted": true,
+   "copy_accepted": true,
+   "true_issues": {
+    "ot-unit-policy": 2,
+    "ot-unit-dimension": 365,
+    "ot-reference-unresolved-urn": 41,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3459
+   },
+   "copy_issues": {
+    "ot-unit-policy": 2,
+    "ot-unit-dimension": 365,
+    "ot-reference-unresolved-urn": 48,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3539
+   },
+   "new_rules": [],
+   "marked_readings": 1965,
+   "log_e": 4255.36,
+   "named": [
+    "device"
+   ]
+  },
+  {
+   "pid": "0daf32fe-8598-1246-16d9-b388656de310",
+   "true_accepted": true,
+   "copy_accepted": true,
+   "true_issues": {
+    "ot-unit-policy": 2,
+    "ot-unit-dimension": 365,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3413
+   },
+   "copy_issues": {
+    "ot-unit-policy": 2,
+    "ot-unit-dimension": 365,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3469
+   },
+   "new_rules": [],
+   "marked_readings": 1963,
+   "log_e": 3517.2,
+   "named": [
+    "device"
+   ]
+  },
+  {
+   "pid": "0f07fc79-9416-3271-4532-326867da365c",
+   "true_accepted": true,
+   "copy_accepted": true,
+   "true_issues": {
+    "ot-unit-policy": 2,
+    "ot-unit-dimension": 365,
+    "ot-reference-unresolved-urn": 3,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3367
+   },
+   "copy_issues": {
+    "ot-unit-policy": 2,
+    "ot-unit-dimension": 365,
+    "ot-reference-unresolved-urn": 4,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3390
+   },
+   "new_rules": [],
+   "marked_readings": 1964,
+   "log_e": 4169.98,
+   "named": [
+    "device"
+   ]
+  },
+  {
+   "pid": "102ce685-32cd-8a9f-d42e-823daff4a9bd",
+   "true_accepted": true,
+   "copy_accepted": true,
+   "true_issues": {
+    "ot-unit-policy": 2,
+    "ot-unit-dimension": 365,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3342
+   },
+   "copy_issues": {
+    "ot-unit-policy": 2,
+    "ot-unit-dimension": 365,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3414
+   },
+   "new_rules": [],
+   "marked_readings": 1962,
+   "log_e": 4065.12,
+   "named": [
+    "device"
+   ]
+  },
+  {
+   "pid": "120ef489-e49a-010f-e5b0-b1d1f17f6414",
+   "true_accepted": true,
+   "copy_accepted": true,
+   "true_issues": {
+    "ot-unit-policy": 1,
+    "ot-unit-dimension": 365,
+    "ot-reference-unresolved-urn": 24,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3250
+   },
+   "copy_issues": {
+    "ot-unit-policy": 1,
+    "ot-unit-dimension": 365,
+    "ot-reference-unresolved-urn": 24,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3274
+   },
+   "new_rules": [],
+   "marked_readings": 1835,
+   "log_e": 3869.68,
+   "named": [
+    "device"
+   ]
+  },
+  {
+   "pid": "13b74bc5-1abd-7516-6093-d980a046903b",
+   "true_accepted": true,
+   "copy_accepted": true,
+   "true_issues": {
+    "ot-unit-policy": 2,
+    "ot-unit-dimension": 365,
+    "ot-reference-unresolved-urn": 2,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3399
+   },
+   "copy_issues": {
+    "ot-unit-policy": 2,
+    "ot-unit-dimension": 365,
+    "ot-reference-unresolved-urn": 2,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3438
+   },
+   "new_rules": [],
+   "marked_readings": 1873,
+   "log_e": 4013.22,
+   "named": [
+    "device"
+   ]
+  },
+  {
+   "pid": "13c3d085-8419-1059-b8cb-e668d6a20661",
+   "true_accepted": true,
+   "copy_accepted": true,
+   "true_issues": {
+    "ot-unit-policy": 2,
+    "ot-unit-dimension": 365,
+    "ot-reference-unresolved-urn": 1,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3294
+   },
+   "copy_issues": {
+    "ot-unit-policy": 2,
+    "ot-unit-dimension": 365,
+    "ot-reference-unresolved-urn": 1,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3319
+   },
+   "new_rules": [],
+   "marked_readings": 1874,
+   "log_e": 4051.65,
+   "named": [
+    "device"
+   ]
+  },
+  {
+   "pid": "13fa1160-4990-dd35-ad0e-0657c61eb421",
+   "true_accepted": true,
+   "copy_accepted": true,
+   "true_issues": {
+    "ot-unit-policy": 1,
+    "ot-unit-dimension": 365,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3238
+   },
+   "copy_issues": {
+    "ot-unit-policy": 1,
+    "ot-unit-dimension": 365,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3258
+   },
+   "new_rules": [],
+   "marked_readings": 1846,
+   "log_e": 4077.25,
+   "named": [
+    "device"
+   ]
+  },
+  {
+   "pid": "148d5f62-4056-4e88-d999-af251eef9eef",
+   "true_accepted": true,
+   "copy_accepted": true,
+   "true_issues": {
+    "ot-unit-policy": 2,
+    "ot-unit-dimension": 365,
+    "ot-reference-unresolved-urn": 4,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3511
+   },
+   "copy_issues": {
+    "ot-unit-policy": 2,
+    "ot-unit-dimension": 365,
+    "ot-reference-unresolved-urn": 4,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3529
+   },
+   "new_rules": [],
+   "marked_readings": 1988,
+   "log_e": 4106.99,
+   "named": [
+    "device"
+   ]
+  },
+  {
+   "pid": "173d0512-ea8a-cd21-293d-b2fb46f5ad3e",
+   "true_accepted": true,
+   "copy_accepted": true,
+   "true_issues": {
+    "ot-unit-policy": 2,
+    "ot-unit-dimension": 365,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3303
+   },
+   "copy_issues": {
+    "ot-unit-policy": 2,
+    "ot-unit-dimension": 365,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3323
+   },
+   "new_rules": [],
+   "marked_readings": 1872,
+   "log_e": 3932.23,
+   "named": [
+    "device"
+   ]
+  },
+  {
+   "pid": "19aaec98-0e39-87a2-7141-0b3885e88f7a",
+   "true_accepted": true,
+   "copy_accepted": true,
+   "true_issues": {
+    "ot-unit-policy": 2,
+    "ot-unit-dimension": 365,
+    "ot-reference-unresolved-urn": 11,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3371
+   },
+   "copy_issues": {
+    "ot-unit-policy": 2,
+    "ot-unit-dimension": 365,
+    "ot-reference-unresolved-urn": 11,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3395
+   },
+   "new_rules": [],
+   "marked_readings": 1883,
+   "log_e": 3606.54,
+   "named": [
+    "device"
+   ]
+  },
+  {
+   "pid": "1d41aa54-3b28-3559-d6d4-d406121e0389",
+   "true_accepted": true,
+   "copy_accepted": true,
+   "true_issues": {
+    "ot-unit-policy": 3,
+    "ot-reference-unresolved-urn": 1234,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3723
+   },
+   "copy_issues": {
+    "ot-unit-policy": 3,
+    "ot-reference-unresolved-urn": 1242,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3963
+   },
+   "new_rules": [],
+   "marked_readings": 899,
+   "log_e": 1731.96,
+   "named": [
+    "device"
+   ]
+  },
+  {
+   "pid": "1e8afa68-15d5-826b-8e3d-c0ac85094273",
+   "true_accepted": true,
+   "copy_accepted": true,
+   "true_issues": {
+    "ot-unit-policy": 2,
+    "ot-unit-dimension": 365,
+    "ot-reference-unresolved-urn": 1,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3372
+   },
+   "copy_issues": {
+    "ot-unit-policy": 2,
+    "ot-unit-dimension": 365,
+    "ot-reference-unresolved-urn": 1,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3412
+   },
+   "new_rules": [],
+   "marked_readings": 1903,
+   "log_e": 3759.86,
+   "named": [
+    "device"
+   ]
+  },
+  {
+   "pid": "1ffa429d-4447-d14e-e081-9297df87f91c",
+   "true_accepted": true,
+   "copy_accepted": true,
+   "true_issues": {
+    "ot-unit-policy": 3,
+    "ot-unit-dimension": 365,
+    "ot-reference-unresolved-urn": 1,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3394
+   },
+   "copy_issues": {
+    "ot-unit-policy": 5,
+    "ot-unit-dimension": 365,
+    "ot-reference-unresolved-urn": 1,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3441
+   },
+   "new_rules": [],
+   "marked_readings": 1997,
+   "log_e": 4170.69,
+   "named": [
+    "device"
+   ]
+  },
+  {
+   "pid": "20950ce0-88d5-8d6a-8b83-dcd1f600a35d",
+   "true_accepted": true,
+   "copy_accepted": true,
+   "true_issues": {
+    "ot-unit-policy": 2,
+    "ot-unit-dimension": 365,
+    "ot-reference-unresolved-urn": 10,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3593
+   },
+   "copy_issues": {
+    "ot-unit-policy": 2,
+    "ot-unit-dimension": 365,
+    "ot-reference-unresolved-urn": 11,
+    "ot-normalised-narrative-dropped": 1,
+    "ot-normalised-subject": 3641
+   },
+   "new_rules": [],
+   "marked_readings": 2126,
+   "log_e": 4183.76,
+   "named": [
+    "device"
+   ]
+  }
+ ],
+ "copies_accepted": 20,
+ "no_new_rule": 20,
+ "named_after_import": 20
+}

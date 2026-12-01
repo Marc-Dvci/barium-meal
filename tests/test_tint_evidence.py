@@ -6,9 +6,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from barium.evidence import ALPHA, LIFETIME_OUTPUTS, Number, Witness, numbers, threshold
+from barium.channels import step_table
+from barium.evidence import ALPHA, EPS, LIFETIME_OUTPUTS, Witness, log_ratios, numbers, threshold
 from barium.experiment import average_lines
-from barium.fhir import Person, Unit, load_person
+from barium.fhir import Person, load_person
 from barium.keys import DeviceKey
 from barium.readings import Precision, readings
 from barium.tint import BMI, HEIGHT, LDL, TOTAL, TRIGLYCERIDES, WEIGHT, Tint
@@ -142,32 +143,40 @@ def test_true_values_raise_nothing(person, tint):
         assert found.named(k=1) == []
 
 
-@pytest.mark.parametrize("how", ["verbatim", "rounded", "noisy", "half"])
-def test_the_mean_e_value_over_random_keys_is_one_for_an_output_that_does_not_use_the_copy(person, how):
-    """Validity by simulation: the output is fixed, the device key varies."""
-    planned = Tint.plan(person, DeviceKey.from_seed("null"), TABLE)
-    rows = [r for r in readings(person) if planned.reach(r.code, r.rid) > 0][:60]
+@pytest.mark.parametrize("how", ["true", "rounded", "noisy", "converted", "far"])
+def test_the_mean_over_every_shift_the_key_could_have_drawn_is_exactly_one(person, tint, how):
+    """Validity by enumeration: the number is fixed, the shift runs over its whole distribution."""
     rng = np.random.default_rng(3)
-    items = []
-    for r in rows[: 4 if how == "verbatim" else 8]:
-        places = TABLE.places(r.code)
-        value = r.value
-        if how == "rounded":
-            places -= 1
-            value = round(value, places)
-            places = max(0, places)
-        if how == "noisy":
-            value = round(value * (1 + 0.01 * rng.normal()), places)
-        if how == "half" and rng.random() < 0.5:
-            value = round(value * 1.004, places)
-        items.append(Number(value=float(value), decimals=places, days=(r.day.toordinal(),), code=r.code))
-    base = Tint.plan(person, DeviceKey.from_seed("null"), TABLE)
-    keep = {n.rid.split("|")[0] for n in rows[: len(items)]}
-    few = Person(pid=person.pid, patient={}, background=[], daily=[o for o in person.daily if o["id"] in keep],
-                 units=[Unit(encounter=u.encounter, children=[c for c in u.children if c["id"] in keep]) for u in person.units])
-    e = np.exp(Witness(base, few, [f"key-{i}" for i in range(4000)]).of_numbers(items).log_e)
-    se = e.std() / math.sqrt(len(e))
-    assert abs(e.mean() - 1.0) < 4 * se + 0.02
+    rows = [r for r in readings(person) if tint.reach(r.code, r.rid) > 0]
+    sparse = [r for r in rows if tint.share(r.code) < 1][:10]
+    for r in [*rows[:60], *sparse]:
+        k, q, places = tint.reach(r.code, r.rid), tint.share(r.code), TABLE.places(r.code)
+        slope = 0.0555 if how == "converted" else 1.0
+        value, decimals = {"true": (r.value, places), "rounded": (round(r.value, places - 1), max(0, places - 1)),
+                           "noisy": (round(r.value * (1 + 0.01 * rng.normal()), places), places),
+                           "converted": (round(r.value * slope, 2), 2), "far": (round(r.value * 1.2, places), places)}[how]
+        v = np.array([float(value)])
+        ratios = log_ratios(v, np.array([r.value]), np.array([tint.step(r.code)]), np.array([k]), np.array([q]),
+                            np.array([slope]), np.zeros(1), step_table(v, np.array([decimals])), np.arange(-k, k + 1)[None, :])
+        weights = np.full(2 * k + 1, q / (2 * k + 1))
+        weights[k] += 1 - q
+        assert np.exp(ratios[:, 0, :]) @ weights == pytest.approx(np.ones(len(EPS)), abs=1e-9)
+
+
+def test_numbers_are_tied_to_readings_without_looking_at_the_shifts(person):
+    """The choice of the reading a number is tied to must not depend on the key, or the mean would not be 1."""
+    a = Tint.plan(person, DeviceKey.from_seed("one"), TABLE)
+    b = Tint.plan(person, DeviceKey.from_seed("two"), TABLE)
+    text = lines(a.apply("app", person))
+    assert Witness(a, person, COPIES).of_text(text).used == Witness(b, person, COPIES).of_text(text).used
+
+
+def test_large_evidence_is_as_rare_as_markov_allows(person):
+    tint = Tint.plan(person, DeviceKey.from_seed("markov"), TABLE)
+    few = Person(pid=person.pid, patient={}, background=[], units=[], daily=person.daily[:60])
+    e = np.exp(Witness(tint, few, [f"key-{i}" for i in range(4000)]).of_text(lines(few)).log_e)
+    for bound in (5, 20, 100):
+        assert np.mean(e >= bound) <= 1 / bound + 3 * math.sqrt(1 / bound / len(e))
 
 
 def test_averages_are_scored_with_mean_one_under_the_null(person):

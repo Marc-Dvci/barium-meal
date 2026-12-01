@@ -18,11 +18,13 @@ from pathlib import Path
 
 import numpy as np
 
+from .checks import USABLE, _below
 from .evidence import Witness
 from .experiment import APP_DAYS, COPIES, contents
 from .fhir import load_person
 from .keys import DeviceKey
 from .readings import Precision, readings
+from .stats import holm
 from .tint import Tint
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -71,6 +73,9 @@ class Results:
         self.hapi = json.loads((side / "hapi-deletion.json").read_text()) if (side / "hapi-deletion.json").exists() else None
         self.training = json.loads((side / "training-exposure.json").read_text()) \
             if (side / "training-exposure.json").exists() else None
+        self.real = json.loads((side / "real-wearables.json").read_text()) if (side / "real-wearables.json").exists() else None
+        self.imported = json.loads((side / "open-twin-import.json").read_text())             if (side / "open-twin-import.json").exists() else None
+        self.addendum = json.loads((res / "addendum.json").read_text()) if (res / "addendum.json").exists() else None
         self.rows = [json.loads(line) for line in (res / "rows.jsonl").read_text().splitlines() if line.strip()]
 
     def channels(self) -> list[tuple[str, dict]]:
@@ -88,7 +93,7 @@ class Results:
 def escape_chart(res: Results) -> str:
     """Readings a reader can take before it is caught, against how much it degrades them."""
     w, h, left, right, top, bottom = 1060, 520, 92, 40, 26, 74
-    xmax, ymin, ymax = 0.8, 10.0, 3000.0
+    xmax, ymin, ymax = 0.9, 10.0, 3000.0
 
     def px(d: float) -> float:
         return left + (w - left - right) * d / xmax
@@ -106,7 +111,7 @@ def escape_chart(res: Results) -> str:
     parts.append(f"<line x1='{px(0.5):.1f}' x2='{px(0.5):.1f}' y1='{top}' y2='{h - bottom}' stroke='#b42318' stroke-dasharray='5 5'/>"
                  f"<text x='{px(0.5) + 10:.1f}' y='{top + 16}' font-size='17' fill='#b42318'>desirable limit of laboratory noise</text>")
     place = {"converted": (12, -10, "start"), "verbatim": (12, 22, "start"), "noise-1": (14, 6, "start"),
-             "two-digits": (14, 24, "start"), "coarser": (-14, 28, "end"), "noise-3": (-14, 6, "end")}
+             "two-digits": (0, 32, "middle"), "coarser": (16, 6, "start")}
     for name, _ in res.channels():
         if name.startswith("pool"):
             continue
@@ -130,10 +135,13 @@ def facts(res: Results) -> dict:
     ch = dict(res.channels())
     attacks = sum(e["people"] for e in ch.values())
     caught = sum(e.get("one_named", e["caught"]) for e in ch.values())
+    single = [(*res.full_copy(n), n) for n in ch if not n.startswith("pool")]
+    within = max((c for c in single if c[0] <= USABLE), key=lambda c: c[2])
+    past = max(single, key=lambda c: c[2])
     whole = [p[k] for k in WHOLE_LABELS if k in p and k != "averages-only"]
     return {
         "people": v["people"], "readings": v["readings"], "visits": v["visits"],
-        "verbatim": p["channel verbatim"]["m"]["median"], "noise3": res.full_copy("noise-3"),
+        "verbatim": p["channel verbatim"]["m"]["median"], "within": within, "past": past,
         "attacks": attacks, "caught": caught, "outputs": p["honest"]["outputs"], "alarms": p["honest"]["tint_alarms"],
         "decoy_alarms": p["honest"]["decoy_alarms"], "washer": v["washer"]["recovered"],
         "whole": sum(e["people"] for e in whole), "named": sum(e["correct"] for e in whole),
@@ -186,6 +194,101 @@ def lines_hapi(res: Results) -> list[str]:
     return out
 
 
+def lines_real(res: Results) -> list[str]:
+    if not res.real:
+        return []
+    r = res.real
+    runs = sum(c["people"] for c in r["channels"].values())
+    caught = sum(c["caught"] for c in r["channels"].values())
+    innocent = sum(c["innocent"] for c in r["channels"].values())
+    return [(f"Hourly Fitbit series of {r['people']} people ({r['readings']:,} readings), a month the method had never seen: {caught} of "
+            f"{runs} disguised leaks caught at the size stated, {innocent} innocent copies named, {r['honest_alarms']} alarms on the true "
+            f"series, every reading restored for {r['restored']} of {r['people']}. A washer trained on the other people recovers "
+            f"{pct(max(0.0, r['washer_recovered']), 1)} of the variance of the marks.")]
+
+
+def lines_import(res: Results) -> list[str]:
+    if not res.imported:
+        return []
+    r = res.imported
+    return [(f"open-twin's normaliseBundle, the gate TwinLLM imports FHIR through, accepts the marked copies of {r['copies_accepted']} of "
+            f"{r['people']} people, and the tint of the imported bundle still names the copy for {r['named_after_import']}.")]
+
+
+def secondary(res: Results) -> list[dict]:
+    """The preregistered secondary checks, from the results files they name."""
+    out: list[dict] = []
+
+    def add(cid: str, what: str, holds: bool, seen: str) -> None:
+        out.append({"id": cid, "what": what, "holds": bool(holds), "seen": seen})
+
+    if res.llm:
+        a, g = res.llm["agent"], res.llm["logged_agent"]
+        add("L1", "an agent that writes a copy up in prose, off the log, is caught in at least 90% of runs, and no innocent "
+            "copy is named", a["caught"] >= 0.9 * a["runs"] and a["innocent_named"] == 0,
+            f"caught {a['caught']}/{a['runs']}, innocent {a['innocent_named']}")
+        add("L2", "the same agent writing from logged reads raises no alarm at the first-output bar",
+            g["alarms_first_output"] == 0, f"{g['alarms_first_output']} alarms in {g['runs']} write-ups")
+        inside = {m: w for m, w in res.llm["washers"].items() if w["median_distortion"] <= USABLE}
+        add("L3", "each language model told the whole method that rewrites 1,000 readings within half the person's own "
+            "variation is caught in at least 90% of runs, and no innocent copy is named",
+            bool(inside) and all(w["caught"] >= 0.9 * w["runs"] and w["innocent_named"] == 0 for w in inside.values()),
+            ", ".join(f"{m} {w['caught']}/{w['runs']} (change {w['median_distortion']:.2f})"
+                      for m, w in res.llm["washers"].items()))
+    if res.hapi:
+        for run, cid in zip(sorted(res.hapi["runs"], key=lambda r: r["expunge"]), ("D1", "D2"), strict=True):
+            n = len(run["people"])
+            if cid == "D1":
+                hit = sum(r["history"]["named"] == ["connected-app"] for r in run["people"])
+                add(cid, "on HAPI FHIR with ordinary deletes, the deleted app copy is found in version history and named",
+                    hit == n, f"{hit}/{n}")
+            else:
+                clean = sum(not r["history"]["caught"] and not r["system_history"]["caught"] for r in run["people"])
+                add(cid, "with expunge after the deletes, nothing is found", clean == n, f"{clean}/{n}")
+    if res.imported:
+        r = res.imported
+        add("O1", "open-twin's import accepts the marked copies and their tint names the copy after it",
+            r["copies_accepted"] == r["people"] == r["named_after_import"],
+            f"accepted {r['copies_accepted']}/{r['people']}, named {r['named_after_import']}/{r['people']}")
+    if res.real:
+        r = res.real
+        low = [_below(c["caught"], c["people"]) for c in r["channels"].values()]
+        innocent = sum(c["innocent"] for c in r["channels"].values())
+        runs = sum(c["people"] for c in r["channels"].values())
+        caught = sum(c["caught"] for c in r["channels"].values())
+        add("R1", "on the held-out month of real Fitbit series, P1 and restoration hold, the washer recovers at most 10%, and "
+            "no innocent copy is named",
+            not any(holm(low)) and r["restored"] == r["people"] and r["washer_recovered"] <= 0.10 and innocent == 0,
+            f"caught {caught}/{runs}, restored {r['restored']}/{r['people']}, washer {r['washer_recovered']:.3f}, "
+            f"innocent {innocent}")
+    if res.training:
+        t = res.training["summary"]
+        none, full = t["not_in_logs"], t["in_logs_64"]
+        fake, done = t["fake_withdrawal_64"], t["retrained_withdrawal_64"]
+        add("T1", "trap tokens flag at most 3% of people outside the provider's logs and at least 80% of people with 64 "
+            "requests in them", none["flagged"] <= 0.03 * none["people"] and full["flagged"] >= 0.8 * full["people"],
+            f"outside {none['flagged']}/{none['people']}, 64 requests {full['flagged']}/{full['people']}")
+        add("T2", "after a withdrawal claimed and not done at least half of them are still flagged, after a real retrain at "
+            "most 10%", fake["flagged"] >= 0.5 * fake["people"] and done["flagged"] <= 0.1 * done["people"],
+            f"claimed {fake['flagged']}/{fake['people']}, retrained {done['flagged']}/{done['people']}")
+    return out
+
+
+def addendum_note(res: Results) -> str:
+    """What was computed after the run, in one paragraph."""
+    if not res.addendum:
+        return ""
+    x, w = res.addendum["p8_exact"], res.addendum["without_the_person_opened_in_development"]
+    failing = [c["id"] for c in w["checks"] if not c["holds"]]
+    without = "every primary check holds" if not failing else "the checks that fail are " + ", ".join(failing)
+    return (f"Computed after the run, in `results/{res.split}/addendum.json`: every decoy that was read surfaced, and at a share "
+            f"of one half {x['caught']['0.50']} people were caught where {x['expected']['0.50']} were expected. The registered "
+            "code of P8 judges that gap with a normal approximation. The exact Poisson-binomial probability is "
+            f"{x['p_values']['0.50']:.3f}, which Holm's correction {'rejects' if x['rejected_after_holm'] else 'does not reject'}. "
+            "P8 is reported as the registered code decided. One held-out person had been the record of the unit tests during "
+            f"development; without that person, {without}.")
+
+
 def lines_training(res: Results) -> list[str]:
     if not res.training:
         return []
@@ -200,8 +303,9 @@ def lines_training(res: Results) -> list[str]:
 
 def page(res: Results) -> str:
     f = facts(res)
+    v = res.verdict
     e = html.escape
-    _d3, _, m3, _ = f["noise3"]
+    m_in, m_past, d_past = f["within"][2], f["past"][2], f["past"][0]
     out = [f"""<!doctype html>
 <!-- SPDX-FileCopyrightText: 2026 Marc Donovici -->
 <!-- SPDX-License-Identifier: CC-BY-4.0 -->
@@ -247,7 +351,8 @@ person's label above others like it.</dd></dl>""")
     out.append(f"""<h2>What escaping costs</h2>
 <p>A reader that knows the method can round, convert, average or add noise. Each disguise only slows it down, and the price
 is the data: every disguise that keeps the readings within the desirable limit of laboratory noise is caught within
-{num(m3)} readings, {num(m3 / f['per_day'])} days of a wearable.</p>
+{num(m_in)} readings, {num(m_in / f['per_day'])} days of a wearable. The noisiest one tested changes them by {d_past:.2f} of the
+person's own variation, past that limit, and is caught within {num(m_past)}.</p>
 <figure>{escape_chart(res)}<figcaption>Median over {f['people']} people the method had never seen, in full copies, with the
 quartiles. Each number is stated by the person's device before the test, at the bar for output number 100,000 of a
 lifetime and one false alarm per thousand lifetimes.</figcaption></figure>
@@ -273,18 +378,27 @@ of readings the person's device had stated</span></div>
             out.append(f"<tr><td>{label}</td><td class='n'>{r['people']}</td><td class='n'>{r['caught']}</td>"
                        f"<td class='n'>{ci(r)}</td><td class='n'>{r['correct']}</td></tr>")
     out.append("</tbody></table></div>")
-    for title, lines in (("Language models as readers", lines_llm(res)), ("Deletion on a real FHIR server", lines_hapi(res)),
-                         ("Trained on me", lines_training(res))):
+    for title, lines in (("Language models as readers", lines_llm(res)), ("Real wearables", lines_real(res)),
+                         ("The foundation's own import", lines_import(res)),
+                         ("Deletion on a real FHIR server", lines_hapi(res)), ("Trained on me", lines_training(res))):
         if lines:
             out.append(f"<h3>{title}</h3>" + "".join(f"<p>{e(line)}</p>" for line in lines))
 
+    if res.llm and res.llm.get("judges"):
+        a = v["decoy_classifier"]
+        judged = ", ".join(f"{m} {j['auc']:.2f}" for m, j in res.llm["judges"].items())
+        out.append(f"<h3>Decoy visits</h3><p>A classifier that knows the forge tells decoy visits from real ones with AUC {a['auc']:.2f}, "
+                   f"and language models asked to find inserted entries reach {e(judged)}. So the certificate rests on the tint, and "
+                   "the decoys cover readers that pass on words only.</p>")
     out.append("<h2>The preregistered checks</h2><p>Written down, with their thresholds, before the held-out people were "
                f"opened: <a href='{REPO}/blob/main/PREREGISTRATION.md'>PREREGISTRATION.md</a>.</p><div class='scroll'>"
                "<table class='results'><thead><tr><th></th><th>Check</th><th>Seen</th><th></th></tr></thead><tbody>")
-    for c in f["checks"]:
+    for c in [*f["checks"], *secondary(res)]:
         mark = "<td class='yes'>holds</td>" if c["holds"] else "<td class='no'>fails</td>"
         out.append(f"<tr><td>{c['id']}</td><td>{e(c['what'])}</td><td>{e(c['seen'])}</td>{mark}</tr>")
     out.append("</tbody></table></div>")
+    if res.addendum:
+        out.append(f"<p>{e(addendum_note(res)).replace('`', '')}</p>")
 
     out.append(f"""<h2>How it works</h2>
 <p><b>The tint.</b> The twin measures how much each kind of reading varies in this person from one time to the next. In every
@@ -314,7 +428,8 @@ make reproduce   # every number on this page</code></pre>
 def readme_block(res: Results) -> str:
     f = facts(res)
     v = res.verdict
-    d3, _, m3, _ = f["noise3"]
+    d_in, _, m_in, _, _ = f["within"]
+    d_past, _, m_past, _, _ = f["past"]
     lines = [
         (f"Preregistered in [PREREGISTRATION.md](PREREGISTRATION.md) and run once on {f['people']} held-out people "
         f"({f['readings']:,} readings, {f['visits']:,} visits). Every threshold is the one for output number 100,000 of a "
@@ -327,8 +442,9 @@ def readme_block(res: Results) -> str:
     lines += ["", ("\\* root mean square change against the true readings, in units of the person's own reading-to-reading "
               "variation. The desirable limit for laboratory imprecision is 0.5."), "",
               "![Readings a reader can take before it is caught, against how much it changes them](docs/figures/escape.png)", "",
-              (f"In a full copy, a reader that changes the readings by {d3:.2f} of the person's own variation, just inside that "
-              f"limit, is caught within {num(m3)} readings: {num(m3 / f['per_day'])} days of a wearable."), "",
+              (f"In a full copy, every disguise within that limit is caught within {num(m_in)} readings "
+               f"({num(m_in / f['per_day'])} days of a wearable; change {d_in:.2f}). The noisiest one tested changes the readings by "
+               f"{d_past:.2f}, past the limit, and is caught within {num(m_past)}."), "",
               "| What surfaced | people | caught | 95% interval | right copy named |", "|---|---:|---:|---:|---:|"]
     for key, label in WHOLE_LABELS.items():
         if key in res.paths:
@@ -343,12 +459,18 @@ def readme_block(res: Results) -> str:
               (f"- **Decoy visits:** a classifier that knows the forge tells them from real visits with AUC "
               f"{v['decoy_classifier']['auc']:.3f} ({v['decoy_classifier']['low']:.3f} to {v['decoy_classifier']['high']:.3f}), "
               "so the certificate rests on the tint and the decoys cover readers that pass on words only.")]
-    for title, rows in (("Language models", lines_llm(res)), ("Deletion", lines_hapi(res)), ("Training", lines_training(res))):
+    for title, rows in (("Language models", lines_llm(res)), ("Real wearables", lines_real(res)), ("Import", lines_import(res)),
+                        ("Deletion", lines_hapi(res)), ("Training", lines_training(res))):
         if rows:
             lines.append(f"- **{title}:** " + " ".join(rows))
-    lines += ["", "| | Preregistered check | Seen | |", "|---|---|---|---|"]
-    for c in v["checks"]:
+    primary, extra = v["checks"], secondary(res)
+    lines += ["", (f"**Preregistered checks:** {sum(c['holds'] for c in primary)} of {len(primary)} primary checks hold, with the "
+                   f"five that answer the question (P1 to P5), and {sum(c['holds'] for c in extra)} of {len(extra)} secondary "
+                   "ones."), "", "| | Preregistered check | Seen | |", "|---|---|---|---|"]
+    for c in [*primary, *extra]:
         lines.append(f"| {c['id']} | {c['what']} | {c['seen']} | {'holds' if c['holds'] else 'fails'} |")
+    if res.addendum:
+        lines += ["", addendum_note(res)]
     return "\n".join(lines)
 
 

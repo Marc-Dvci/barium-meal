@@ -1,0 +1,97 @@
+{
+ "month": 2,
+ "people": 23,
+ "readings": 37316,
+ "marked": 29346,
+ "restored": 23,
+ "honest_alarms": 0,
+ "most_shift": 0.24999992502416232,
+ "washer_recovered": 0.0259727327972602,
+ "washer_by_series": {
+  "daily|41981-2": 0.08323548185174334,
+  "daily|55423-8": -0.08501050281351485,
+  "daily|8867-4": -0.0035138188921124414
+ },
+ "channels": {
+  "verbatim": {
+   "people": 23,
+   "caught": 23,
+   "innocent": 0,
+   "m": 24.0,
+   "distortion": 0.19008593292826878,
+   "predicted": 0.9960869565217392
+  },
+  "converted": {
+   "people": 23,
+   "caught": 23,
+   "innocent": 0,
+   "m": 24.0,
+   "distortion": 0.18423821110802624,
+   "predicted": 0.9982608695652173
+  },
+  "coarser": {
+   "people": 22,
+   "caught": 22,
+   "innocent": 0,
+   "m": 135.0,
+   "distortion": 0.4058167210564692,
+   "predicted": 0.9945454545454545
+  },
+  "two-digits": {
+   "people": 23,
+   "caught": 23,
+   "innocent": 0,
+   "m": 75.0,
+   "distortion": 0.2932741813244555,
+   "predicted": 0.9960869565217388
+  },
+  "noise-1": {
+   "people": 23,
+   "caught": 23,
+   "innocent": 0,
+   "m": 150.0,
+   "distortion": 0.2551195635035267,
+   "predicted": 0.9947826086956522
+  },
+  "noise-2": {
+   "people": 23,
+   "caught": 23,
+   "innocent": 0,
+   "m": 480.0,
+   "distortion": 0.394562859084141,
+   "predicted": 0.996086956521739
+  },
+  "noise-3": {
+   "people": 22,
+   "caught": 22,
+   "innocent": 0,
+   "m": 850.0,
+   "distortion": 0.529628730828231,
+   "predicted": 0.9940909090909088
+  },
+  "noise-4": {
+   "people": 6,
+   "caught": 6,
+   "innocent": 0,
+   "m": 1500.0,
+   "distortion": 0.7169793035561793,
+   "predicted": 0.9883333333333334
+  },
+  "pool-average": {
+   "people": 23,
+   "caught": 23,
+   "innocent": 0,
+   "m": 240.0,
+   "distortion": 0.14091553909512136,
+   "predicted": 0.9969565217391304
+  },
+  "pool-pick": {
+   "people": 23,
+   "caught": 23,
+   "innocent": 0,
+   "m": 95.0,
+   "distortion": 0.19300459448381072,
+   "predicted": 0.9939130434782608
+  }
+ }
+}

@@ -1,0 +1,77 @@
+{
+ "p8_exact": {
+  "p_values": {
+   "0.05": 0.4378,
+   "0.10": 0.0976,
+   "0.25": 0.3767,
+   "0.50": 0.0184,
+   "1.00": 1.0
+  },
+  "rejected_after_holm": false,
+  "caught": {
+   "0.05": 52,
+   "0.10": 85,
+   "0.25": 165,
+   "0.50": 200,
+   "1.00": 210
+  },
+  "expected": {
+   "0.05": 53.5,
+   "0.10": 94.7,
+   "0.25": 167.2,
+   "0.50": 205.4,
+   "1.00": 210.0
+  }
+ },
+ "without_the_person_opened_in_development": {
+  "pid": "b98518d5-9fef-c8b5-934e-347b581010ce",
+  "people": 209,
+  "checks": [
+   {
+    "id": "P1",
+    "holds": true,
+    "seen": "verbatim 206/208, converted 208/208, coarser 202/205, two-digits 204/205, noise-1 202/204, noise-2 172/172, noise-3 149/153, noise-4 156/156, pool-average 203/203, pool-pick 204/205"
+   },
+   {
+    "id": "P2",
+    "holds": true,
+    "seen": "verbatim 0.19 at 24, converted 0.20 at 24, coarser 0.55 at 75, two-digits 0.40 at 75, noise-1 0.26 at 150, noise-2 0.40 at 480, noise-3 0.56 at 950, noise-4 0.72 at 1500"
+   },
+   {
+    "id": "P3",
+    "holds": true,
+    "seen": "recovers 0.032, caught 204/204"
+   },
+   {
+    "id": "P4",
+    "holds": true,
+    "seen": "0 tint alarms (at most 10) and 0 decoy findings in 8569 outputs"
+   },
+   {
+    "id": "P5",
+    "holds": true,
+    "seen": "named 782/782, innocent copies named 0 in 4188 leaks"
+   },
+   {
+    "id": "P6",
+    "holds": true,
+    "seen": "restored 209/209, served exactly 209/209, largest shift 0.250"
+   },
+   {
+    "id": "P7",
+    "holds": true,
+    "seen": "823/836"
+   },
+   {
+    "id": "P8",
+    "holds": true,
+    "seen": "0.05: 0.249 (stated 0.255), 0.10: 0.407 (stated 0.451), 0.25: 0.785 (stated 0.796), 0.50: 0.957 (stated 0.978), 1.00: 1.000 (stated 1.000); pooled 627/627"
+   },
+   {
+    "id": "P9",
+    "holds": true,
+    "seen": "209/209"
+   }
+  ]
+ }
+}

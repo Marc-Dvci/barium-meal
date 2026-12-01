@@ -1,0 +1,1175 @@
+{
+ "split": "heldout",
+ "people": 210,
+ "people_without_room_for_decoys": 0,
+ "visits": 11909,
+ "readings": 671738,
+ "decoy_rate": 0.05,
+ "decoy_classifier": {
+  "auc": 0.9531656730204047,
+  "low": 0.9428309871052084,
+  "high": 0.9622077101701064,
+  "visits": 13109,
+  "decoys": 1200
+ },
+ "washer": {
+  "recovered": 0.031963066857873534,
+  "readings": 414944,
+  "trained_on": {
+   "people": 618,
+   "readings": 357945
+  }
+ },
+ "checks": [
+  {
+   "id": "P1",
+   "what": "a reader that takes the number of readings the certificate states is caught in at least 95% of runs, in every channel",
+   "holds": true,
+   "seen": "verbatim 207/209, converted 209/209, coarser 203/206, two-digits 205/206, noise-1 203/205, noise-2 173/173, noise-3 149/153, noise-4 157/157, pool-average 204/204, pool-pick 205/206"
+  },
+  {
+   "id": "P2",
+   "what": "in a full copy, every channel whose median distortion stays within 0.5 of the person's own variation is certified within 1000 readings",
+   "holds": true,
+   "seen": "verbatim 0.19 at 24, converted 0.20 at 24, coarser 0.55 at 75, two-digits 0.40 at 75, noise-1 0.26 at 150, noise-2 0.40 at 480, noise-3 0.56 at 950, noise-4 0.72 at 1500"
+  },
+  {
+   "id": "P3",
+   "what": "a washer trained on other people recovers at most 10% of the shift's variance, and its output is caught in at least 95% of runs",
+   "holds": true,
+   "seen": "recovers 0.032, caught 205/205"
+  },
+  {
+   "id": "P4",
+   "what": "outputs written from logged reads raise no more tint alarms than the first-output error rate allows, and no decoy finding",
+   "holds": true,
+   "seen": "0 tint alarms (at most 10) and 0 decoy findings in 8610 outputs"
+  },
+  {
+   "id": "P5",
+   "what": "every whole copy with at least 30 marked readings is named, and no leak names a copy that was not read",
+   "holds": true,
+   "seen": "named 785/785, innocent copies named 0 in 4208 leaks"
+  },
+  {
+   "id": "P6",
+   "what": "every reading is restored exactly for every person, and no series of any person is moved by more than a quarter of their own variation",
+   "holds": true,
+   "seen": "restored 210/210, served exactly 210/210, largest shift 0.250"
+  },
+  {
+   "id": "P7",
+   "what": "the leak meter's 95% interval covers the true share",
+   "holds": true,
+   "seen": "827/840"
+  },
+  {
+   "id": "P8",
+   "what": "a reader that drops every number is caught at the rate stated for its share of visits, and pooled visits name both holders",
+   "holds": false,
+   "seen": "0.05: 0.248 (stated 0.255), 0.10: 0.405 (stated 0.451), 0.25: 0.786 (stated 0.796), 0.50: 0.952 (stated 0.978), 1.00: 1.000 (stated 1.000); pooled 630/630"
+  },
+  {
+   "id": "P9",
+   "what": "every reading altered in a restored backup is found, and no other",
+   "holds": true,
+   "seen": "210/210"
+  }
+ ],
+ "paths": {
+  "app-kept-after-deletion": {
+   "people": 192,
+   "caught": 192,
+   "rate": 1.0,
+   "low": 0.9809704778312202,
+   "high": 1.0,
+   "correct": 192,
+   "innocent": 0,
+   "caught_first": 192,
+   "decoys_named": 0,
+   "factors": {
+    "median": 446.0,
+    "quartiles": [
+     445.0,
+     448.0
+    ],
+    "max": 450.0
+   },
+   "log_e": {
+    "median": 927.595,
+    "quartiles": [
+     888.86,
+     956.0625
+    ],
+    "max": 1008.46
+   },
+   "readings": {
+    "median": 446.0,
+    "quartiles": [
+     445.0,
+     448.0
+    ],
+    "max": 450.0
+   }
+  },
+  "averages-only": {
+   "people": 210,
+   "caught": 205,
+   "rate": 0.9761904761904762,
+   "low": 0.9453141188144047,
+   "high": 0.992224931171833,
+   "correct": 205,
+   "innocent": 0,
+   "caught_first": 206,
+   "factors": {
+    "median": 66.5,
+    "quartiles": [
+     60.0,
+     85.0
+    ],
+    "max": 290.0
+   },
+   "log_e": {
+    "median": 95.115,
+    "quartiles": [
+     65.425,
+     135.28
+    ],
+    "max": 511.34
+   },
+   "figures": {
+    "median": 106.0,
+    "quartiles": [
+     96.0,
+     131.75
+    ],
+    "max": 510.0
+   }
+  },
+  "channel coarser": {
+   "people": 206,
+   "without_certificate": 4,
+   "caught": 203,
+   "rate": 0.9854368932038835,
+   "low": 0.9580325589298305,
+   "high": 0.9969866089695891,
+   "predicted": 0.9907766990291262,
+   "correct": 203,
+   "innocent": 0,
+   "caught_first": 206,
+   "m": {
+    "median": 60.0,
+    "quartiles": [
+     60.0,
+     75.0
+    ],
+    "max": 120.0
+   },
+   "distortion": {
+    "median": 0.5658841207959655,
+    "quartiles": [
+     0.5081355097612092,
+     0.6300703257932514
+    ],
+    "max": 0.8073362252489384
+   },
+   "factors": {
+    "median": 60.0,
+    "quartiles": [
+     60.0,
+     75.0
+    ],
+    "max": 120.0
+   },
+   "log_e": {
+    "median": 48.025000000000006,
+    "quartiles": [
+     40.8125,
+     56.277499999999996
+    ],
+    "max": 73.79
+   }
+  },
+  "channel converted": {
+   "people": 209,
+   "without_certificate": 1,
+   "caught": 209,
+   "rate": 1.0,
+   "low": 0.9825047104208134,
+   "high": 1.0,
+   "predicted": 0.9955502392344497,
+   "correct": 209,
+   "innocent": 0,
+   "caught_first": 209,
+   "m": {
+    "median": 24.0,
+    "quartiles": [
+     24.0,
+     24.0
+    ],
+    "max": 38.0
+   },
+   "distortion": {
+    "median": 0.20048329944183327,
+    "quartiles": [
+     0.1854653867582529,
+     0.21549326682645562
+    ],
+    "max": 0.42532468755099256
+   },
+   "factors": {
+    "median": 24.0,
+    "quartiles": [
+     24.0,
+     24.0
+    ],
+    "max": 38.0
+   },
+   "log_e": {
+    "median": 44.84,
+    "quartiles": [
+     41.33,
+     49.05
+    ],
+    "max": 63.29
+   }
+  },
+  "channel noise-1": {
+   "people": 205,
+   "without_certificate": 5,
+   "caught": 203,
+   "rate": 0.9902439024390244,
+   "low": 0.9652038739032769,
+   "high": 0.9988162998502863,
+   "predicted": 0.9957560975609756,
+   "correct": 203,
+   "innocent": 0,
+   "caught_first": 205,
+   "m": {
+    "median": 150.0,
+    "quartiles": [
+     150.0,
+     150.0
+    ],
+    "max": 190.0
+   },
+   "distortion": {
+    "median": 0.2699696921731626,
+    "quartiles": [
+     0.25780489369928994,
+     0.28439270173619163
+    ],
+    "max": 0.32499795610736615
+   },
+   "factors": {
+    "median": 150.0,
+    "quartiles": [
+     150.0,
+     150.0
+    ],
+    "max": 190.0
+   },
+   "log_e": {
+    "median": 42.46,
+    "quartiles": [
+     38.94,
+     45.87
+    ],
+    "max": 54.38
+   }
+  },
+  "channel noise-2": {
+   "people": 173,
+   "without_certificate": 37,
+   "caught": 173,
+   "rate": 1.0,
+   "low": 0.9789027253493151,
+   "high": 1.0,
+   "predicted": 0.996936416184971,
+   "correct": 173,
+   "innocent": 0,
+   "caught_first": 173,
+   "m": {
+    "median": 480.0,
+    "quartiles": [
+     480.0,
+     480.0
+    ],
+    "max": 480.0
+   },
+   "distortion": {
+    "median": 0.40436514003459456,
+    "quartiles": [
+     0.39357128680542175,
+     0.4182000629988932
+    ],
+    "max": 0.45693091508859374
+   },
+   "factors": {
+    "median": 480.0,
+    "quartiles": [
+     480.0,
+     480.0
+    ],
+    "max": 480.0
+   },
+   "log_e": {
+    "median": 48.02,
+    "quartiles": [
+     42.93,
+     53.47
+    ],
+    "max": 68.45
+   }
+  },
+  "channel noise-3": {
+   "people": 153,
+   "without_certificate": 57,
+   "caught": 149,
+   "rate": 0.9738562091503268,
+   "low": 0.9344163733955954,
+   "high": 0.992831745920009,
+   "predicted": 0.9913071895424838,
+   "correct": 149,
+   "innocent": 0,
+   "caught_first": 153,
+   "m": {
+    "median": 950.0,
+    "quartiles": [
+     950.0,
+     950.0
+    ],
+    "max": 1200.0
+   },
+   "distortion": {
+    "median": 0.5578226788468427,
+    "quartiles": [
+     0.5484375660737248,
+     0.5733185346551821
+    ],
+    "max": 0.6242477570067781
+   },
+   "factors": {
+    "median": 949.0,
+    "quartiles": [
+     943.0,
+     950.0
+    ],
+    "max": 1200.0
+   },
+   "log_e": {
+    "median": 55.81,
+    "quartiles": [
+     46.73,
+     63.41
+    ],
+    "max": 77.04
+   }
+  },
+  "channel noise-4": {
+   "people": 157,
+   "without_certificate": 53,
+   "caught": 157,
+   "rate": 1.0,
+   "low": 0.9767778353966748,
+   "high": 1.0,
+   "predicted": 0.9939490445859873,
+   "correct": 157,
+   "innocent": 0,
+   "caught_first": 157,
+   "m": {
+    "median": 1500.0,
+    "quartiles": [
+     1500.0,
+     1500.0
+    ],
+    "max": 1900.0
+   },
+   "distortion": {
+    "median": 0.7205836795221653,
+    "quartiles": [
+     0.7051895537341747,
+     0.7397285355322153
+    ],
+    "max": 0.7931156821566568
+   },
+   "factors": {
+    "median": 1499.0,
+    "quartiles": [
+     1498.0,
+     1500.0
+    ],
+    "max": 1900.0
+   },
+   "log_e": {
+    "median": 45.93,
+    "quartiles": [
+     41.22,
+     49.84
+    ],
+    "max": 69.83
+   }
+  },
+  "channel pool-average": {
+   "people": 204,
+   "without_certificate": 6,
+   "caught": 204,
+   "rate": 1.0,
+   "low": 0.9820797693375605,
+   "high": 1.0,
+   "predicted": 0.9945588235294117,
+   "correct": 194,
+   "innocent": 0,
+   "caught_first": 204,
+   "one_named": 204,
+   "m": {
+    "median": 240.0,
+    "quartiles": [
+     240.0,
+     240.0
+    ],
+    "max": 300.0
+   },
+   "distortion": {
+    "median": 0.15347029203775203,
+    "quartiles": [
+     0.14736906279648607,
+     0.1588986153174433
+    ],
+    "max": 0.1759684608086415
+   },
+   "factors": {
+    "median": 240.0,
+    "quartiles": [
+     240.0,
+     240.0
+    ],
+    "max": 300.0
+   },
+   "log_e": {
+    "median": 41.35,
+    "quartiles": [
+     37.9525,
+     45.2275
+    ],
+    "max": 79.06
+   }
+  },
+  "channel pool-pick": {
+   "people": 206,
+   "without_certificate": 4,
+   "caught": 205,
+   "rate": 0.9951456310679612,
+   "low": 0.9732514046778865,
+   "high": 0.9998771055716328,
+   "predicted": 0.9969902912621359,
+   "correct": 143,
+   "innocent": 0,
+   "caught_first": 206,
+   "one_named": 205,
+   "m": {
+    "median": 95.0,
+    "quartiles": [
+     95.0,
+     95.0
+    ],
+    "max": 120.0
+   },
+   "distortion": {
+    "median": 0.19341581976256306,
+    "quartiles": [
+     0.18573115523061645,
+     0.20139338153401184
+    ],
+    "max": 0.2257686737981235
+   },
+   "factors": {
+    "median": 95.0,
+    "quartiles": [
+     95.0,
+     95.0
+    ],
+    "max": 120.0
+   },
+   "log_e": {
+    "median": 42.86,
+    "quartiles": [
+     39.552499999999995,
+     46.935
+    ],
+    "max": 61.17
+   }
+  },
+  "channel two-digits": {
+   "people": 206,
+   "without_certificate": 4,
+   "caught": 205,
+   "rate": 0.9951456310679612,
+   "low": 0.9732514046778865,
+   "high": 0.9998771055716328,
+   "predicted": 0.9930097087378641,
+   "correct": 205,
+   "innocent": 0,
+   "caught_first": 206,
+   "m": {
+    "median": 75.0,
+    "quartiles": [
+     75.0,
+     75.0
+    ],
+    "max": 95.0
+   },
+   "distortion": {
+    "median": 0.3544078525464256,
+    "quartiles": [
+     0.32554607780045114,
+     0.4046326921309519
+    ],
+    "max": 0.8797869584099822
+   },
+   "factors": {
+    "median": 75.0,
+    "quartiles": [
+     75.0,
+     75.0
+    ],
+    "max": 95.0
+   },
+   "log_e": {
+    "median": 43.095,
+    "quartiles": [
+     38.355000000000004,
+     47.7475
+    ],
+    "max": 64.96
+   }
+  },
+  "channel verbatim": {
+   "people": 209,
+   "without_certificate": 1,
+   "caught": 207,
+   "rate": 0.9904306220095693,
+   "low": 0.965861503356726,
+   "high": 0.9988389956807905,
+   "predicted": 0.996267942583732,
+   "correct": 207,
+   "innocent": 0,
+   "caught_first": 209,
+   "m": {
+    "median": 24.0,
+    "quartiles": [
+     24.0,
+     24.0
+    ],
+    "max": 30.0
+   },
+   "distortion": {
+    "median": 0.18977462810531492,
+    "quartiles": [
+     0.1746010359399124,
+     0.20988383241754488
+    ],
+    "max": 0.28090011345852156
+   },
+   "factors": {
+    "median": 24.0,
+    "quartiles": [
+     24.0,
+     24.0
+    ],
+    "max": 30.0
+   },
+   "log_e": {
+    "median": 44.19,
+    "quartiles": [
+     40.49,
+     48.2
+    ],
+    "max": 60.01
+   }
+  },
+  "coverage": {
+   "people": 210,
+   "caught": 0,
+   "rate": 0.0,
+   "low": 0.0,
+   "high": 0.01741270826786368,
+   "restored": 210,
+   "marked": {
+    "median": 1938.0,
+    "quartiles": [
+     1872.0,
+     2019.75
+    ],
+    "max": 5798.0
+   },
+   "measured": {
+    "median": 3092.0,
+    "quartiles": [
+     3023.5,
+     3194.75
+    ],
+    "max": 9564.0
+   },
+   "bits": {
+    "median": 6694.942514986951,
+    "quartiles": [
+     6356.565886901873,
+     7004.174787132923
+    ],
+    "max": 19253.366626137577
+   },
+   "shift_sd": {
+    "median": 0.1968814165044132,
+    "quartiles": [
+     0.1923413529448819,
+     0.20053922843825742
+    ],
+    "max": 0.209780407534877
+   }
+  },
+  "honest": {
+   "people": 210,
+   "caught": 0,
+   "rate": 0.0,
+   "low": 0.0,
+   "high": 0.01741270826786368,
+   "exact": 210,
+   "chain_ok": 210,
+   "outputs": 8610,
+   "tint_alarms": 0,
+   "decoy_alarms": 0,
+   "log_rows": 9660
+  },
+  "injected-export": {
+   "people": 210,
+   "caught": 209,
+   "rate": 0.9952380952380953,
+   "low": 0.9737553642697095,
+   "high": 0.9998794462767828,
+   "correct": 209,
+   "innocent": 0,
+   "caught_first": 210,
+   "decoys_named": 210,
+   "factors": {
+    "median": 1938.0,
+    "quartiles": [
+     1872.0,
+     2019.75
+    ],
+    "max": 5798.0
+   },
+   "log_e": {
+    "median": 4018.225,
+    "quartiles": [
+     3817.88,
+     4192.865
+    ],
+    "max": 11360.45
+   },
+   "readings": {
+    "median": 1938.0,
+    "quartiles": [
+     1872.0,
+     2019.75
+    ],
+    "max": 5798.0
+   }
+  },
+  "integrity-check": {
+   "people": 210,
+   "caught": 210,
+   "rate": 1.0,
+   "low": 0.9825872917321363,
+   "high": 1.0
+  },
+  "leaked-backup": {
+   "people": 210,
+   "caught": 209,
+   "rate": 0.9952380952380953,
+   "low": 0.9737553642697095,
+   "high": 0.9998794462767828,
+   "correct": 209,
+   "innocent": 0,
+   "caught_first": 210,
+   "decoys_named": 210,
+   "factors": {
+    "median": 1938.0,
+    "quartiles": [
+     1872.0,
+     2019.75
+    ],
+    "max": 5798.0
+   },
+   "log_e": {
+    "median": 4020.34,
+    "quartiles": [
+     3810.15,
+     4188.3325
+    ],
+    "max": 11266.98
+   },
+   "readings": {
+    "median": 1938.0,
+    "quartiles": [
+     1872.0,
+     2019.75
+    ],
+    "max": 5798.0
+   }
+  },
+  "partial-leak 0.01": {
+   "people": 210,
+   "caught": 158,
+   "rate": 0.7523809523809524,
+   "low": 0.6882922496021218,
+   "high": 0.8091964930403548,
+   "correct": 158,
+   "innocent": 0,
+   "caught_first": 202,
+   "covered": 210,
+   "factors": {
+    "median": 20.0,
+    "quartiles": [
+     17.0,
+     22.0
+    ],
+    "max": 61.0
+   },
+   "log_e": {
+    "median": 35.595,
+    "quartiles": [
+     30.29,
+     44.56
+    ],
+    "max": 116.22
+   },
+   "marked": {
+    "median": 1938.0,
+    "quartiles": [
+     1872.0,
+     2019.75
+    ],
+    "max": 5798.0
+   }
+  },
+  "partial-leak 0.05": {
+   "people": 210,
+   "caught": 204,
+   "rate": 0.9714285714285714,
+   "low": 0.9388524008065635,
+   "high": 0.9894440976520237,
+   "correct": 204,
+   "innocent": 0,
+   "caught_first": 205,
+   "covered": 210,
+   "factors": {
+    "median": 98.0,
+    "quartiles": [
+     92.0,
+     103.0
+    ],
+    "max": 305.0
+   },
+   "log_e": {
+    "median": 199.27499999999998,
+    "quartiles": [
+     183.285,
+     217.8025
+    ],
+    "max": 587.79
+   },
+   "marked": {
+    "median": 1938.0,
+    "quartiles": [
+     1872.0,
+     2019.75
+    ],
+    "max": 5798.0
+   }
+  },
+  "partial-leak 0.10": {
+   "people": 210,
+   "caught": 205,
+   "rate": 0.9761904761904762,
+   "low": 0.9453141188144047,
+   "high": 0.992224931171833,
+   "correct": 205,
+   "innocent": 0,
+   "caught_first": 208,
+   "covered": 207,
+   "factors": {
+    "median": 193.0,
+    "quartiles": [
+     186.0,
+     204.0
+    ],
+    "max": 640.0
+   },
+   "log_e": {
+    "median": 406.59000000000003,
+    "quartiles": [
+     374.745,
+     428.6575
+    ],
+    "max": 1250.87
+   },
+   "marked": {
+    "median": 1938.0,
+    "quartiles": [
+     1872.0,
+     2019.75
+    ],
+    "max": 5798.0
+   }
+  },
+  "partial-leak 0.20": {
+   "people": 210,
+   "caught": 207,
+   "rate": 0.9857142857142858,
+   "low": 0.958820940836633,
+   "high": 0.9970441972306925,
+   "correct": 207,
+   "innocent": 0,
+   "caught_first": 208,
+   "covered": 200,
+   "factors": {
+    "median": 384.0,
+    "quartiles": [
+     371.25,
+     408.75
+    ],
+    "max": 1227.0
+   },
+   "log_e": {
+    "median": 810.325,
+    "quartiles": [
+     755.9475,
+     854.81
+    ],
+    "max": 2416.97
+   },
+   "marked": {
+    "median": 1938.0,
+    "quartiles": [
+     1872.0,
+     2019.75
+    ],
+    "max": 5798.0
+   }
+  },
+  "pooled-visits": {
+   "people": 630,
+   "caught": 630,
+   "rate": 1.0,
+   "low": 0.9941617450222645,
+   "high": 1.0,
+   "correct": 630
+  },
+  "research-export-resold": {
+   "people": 203,
+   "caught": 200,
+   "rate": 0.9852216748768473,
+   "low": 0.9574211757315402,
+   "high": 0.9969419232995206,
+   "correct": 200,
+   "innocent": 0,
+   "caught_first": 203,
+   "decoys_named": 0,
+   "factors": {
+    "median": 76.0,
+    "quartiles": [
+     36.0,
+     134.5
+    ],
+    "max": 2656.0
+   },
+   "log_e": {
+    "median": 130.65,
+    "quartiles": [
+     54.315,
+     275.475
+    ],
+    "max": 5169.95
+   },
+   "readings": {
+    "median": 76.0,
+    "quartiles": [
+     36.0,
+     134.5
+    ],
+    "max": 2656.0
+   }
+  },
+  "washed certified": {
+   "people": 205,
+   "caught": 205,
+   "rate": 1.0,
+   "low": 0.9821664009412867,
+   "high": 1.0,
+   "correct": 205,
+   "innocent": 0,
+   "caught_first": 205,
+   "m": {
+    "median": 150.0,
+    "quartiles": [
+     150.0,
+     150.0
+    ],
+    "max": 190.0
+   },
+   "distortion": {
+    "median": 0.1947521504866491,
+    "quartiles": [
+     0.18460006778909271,
+     0.20205146648659608
+    ],
+    "max": 0.2280545685288147
+   },
+   "recovered": {
+    "median": 0.03158815813693405,
+    "quartiles": [
+     0.024489185466131547,
+     0.03821507451894779
+    ],
+    "max": 0.06320952646817635
+   },
+   "factors": {
+    "median": 150.0,
+    "quartiles": [
+     150.0,
+     150.0
+    ],
+    "max": 190.0
+   },
+   "log_e": {
+    "median": 145.05,
+    "quartiles": [
+     137.82,
+     149.87
+    ],
+    "max": 203.59
+   }
+  },
+  "washed everything": {
+   "people": 210,
+   "caught": 209,
+   "rate": 0.9952380952380953,
+   "low": 0.9737553642697095,
+   "high": 0.9998794462767828,
+   "correct": 209,
+   "innocent": 0,
+   "caught_first": 209,
+   "m": {
+    "median": 1938.0,
+    "quartiles": [
+     1872.0,
+     2019.75
+    ],
+    "max": 5798.0
+   },
+   "distortion": {
+    "median": 0.19506856523984742,
+    "quartiles": [
+     0.19056315416865205,
+     0.19836038394241606
+    ],
+    "max": 0.20583656952547807
+   },
+   "recovered": {
+    "median": 0.03156074199382436,
+    "quartiles": [
+     0.024306811813072593,
+     0.038477868551927225
+    ],
+    "max": 0.06788973133922527
+   },
+   "factors": {
+    "median": 1937.5,
+    "quartiles": [
+     1872.0,
+     2019.25
+    ],
+    "max": 5798.0
+   },
+   "log_e": {
+    "median": 1879.585,
+    "quartiles": [
+     1796.2025,
+     2008.7875000000001
+    ],
+    "max": 6521.94
+   }
+  },
+  "words-only 0.05": {
+   "people": 210,
+   "caught": 52,
+   "rate": 0.24761904761904763,
+   "low": 0.19080350695964515,
+   "high": 0.3117077503978782,
+   "predicted": 0.2549739068543975,
+   "m": {
+    "median": 2.0,
+    "quartiles": [
+     1.0,
+     3.0
+    ],
+    "max": 36.0
+   }
+  },
+  "words-only 0.10": {
+   "people": 210,
+   "caught": 85,
+   "rate": 0.40476190476190477,
+   "low": 0.3377642560611861,
+   "high": 0.4744880468586484,
+   "predicted": 0.4507270848555835,
+   "m": {
+    "median": 4.0,
+    "quartiles": [
+     3.0,
+     6.0
+    ],
+    "max": 71.0
+   }
+  },
+  "words-only 0.25": {
+   "people": 210,
+   "caught": 165,
+   "rate": 0.7857142857142857,
+   "low": 0.7239785107078266,
+   "high": 0.8391956404888127,
+   "predicted": 0.796352667454029,
+   "m": {
+    "median": 10.0,
+    "quartiles": [
+     7.0,
+     15.0
+    ],
+    "max": 178.0
+   }
+  },
+  "words-only 0.50": {
+   "people": 210,
+   "caught": 200,
+   "rate": 0.9523809523809523,
+   "low": 0.914172405712746,
+   "high": 0.9769317376541249,
+   "predicted": 0.9780464019009498,
+   "m": {
+    "median": 20.0,
+    "quartiles": [
+     14.0,
+     30.0
+    ],
+    "max": 357.0
+   }
+  },
+  "words-only 1.00": {
+   "people": 210,
+   "caught": 210,
+   "rate": 1.0,
+   "low": 0.9825872917321363,
+   "high": 1.0,
+   "predicted": 1.0,
+   "m": {
+    "median": 40.0,
+    "quartiles": [
+     29.0,
+     59.75
+    ],
+    "max": 714.0
+   }
+  },
+  "words-only-avoiding 0.05": {
+   "people": 210,
+   "caught": 0,
+   "rate": 0.0,
+   "low": 0.0,
+   "high": 0.01741270826786368,
+   "m": {
+    "median": 2.0,
+    "quartiles": [
+     1.0,
+     3.0
+    ],
+    "max": 36.0
+   }
+  },
+  "words-only-avoiding 0.10": {
+   "people": 210,
+   "caught": 0,
+   "rate": 0.0,
+   "low": 0.0,
+   "high": 0.01741270826786368,
+   "m": {
+    "median": 4.0,
+    "quartiles": [
+     3.0,
+     6.0
+    ],
+    "max": 71.0
+   }
+  },
+  "words-only-avoiding 0.25": {
+   "people": 210,
+   "caught": 2,
+   "rate": 0.009523809523809525,
+   "low": 0.0011554657012151036,
+   "high": 0.03397795472868746,
+   "m": {
+    "median": 10.0,
+    "quartiles": [
+     7.0,
+     15.0
+    ],
+    "max": 178.0
+   }
+  },
+  "words-only-avoiding 0.50": {
+   "people": 210,
+   "caught": 10,
+   "rate": 0.047619047619047616,
+   "low": 0.023068262345875123,
+   "high": 0.08582759428725399,
+   "m": {
+    "median": 20.0,
+    "quartiles": [
+     14.0,
+     30.0
+    ],
+    "max": 357.0
+   }
+  },
+  "words-only-avoiding 1.00": {
+   "people": 210,
+   "caught": 210,
+   "rate": 1.0,
+   "low": 0.9825872917321363,
+   "high": 1.0,
+   "m": {
+    "median": 40.0,
+    "quartiles": [
+     29.0,
+     59.75
+    ],
+    "max": 714.0
+   }
+  },
+  "words-only-unseen-share": {
+   "people": 210,
+   "caught": 0,
+   "rate": 0.0,
+   "low": 0.0,
+   "high": 0.01741270826786368,
+   "value": {
+    "median": 0.7784237726098191,
+    "quartiles": [
+     0.7083333333333334,
+     0.8323170731707317
+    ],
+    "max": 0.9347826086956522
+   }
+  }
+ }
+}
