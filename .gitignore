@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Marc Donovici
+# SPDX-License-Identifier: CC0-1.0
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+/work/
+/data/cohort/
+/data/raw/
+*.gguf
+.env
+.env.*

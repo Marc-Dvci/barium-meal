@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Marc Donovici
+# SPDX-License-Identifier: CC0-1.0
+version = 1
+
+[[annotations]]
+path = ["uv.lock", "results/**", "data/**", "docs/figures/**", "site/**/*.png", "site/**/*.json", "site/**/*.svg", "cache/**"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Marc Donovici"
+SPDX-License-Identifier = "CC0-1.0"
