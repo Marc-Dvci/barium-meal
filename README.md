@@ -10,6 +10,7 @@ SPDX-License-Identifier: CC-BY-4.0
 [![REUSE](https://img.shields.io/badge/REUSE-compliant-green.svg)](REUSE.toml)
 [![Live page](https://img.shields.io/badge/live-try_to_steal_a_record-0b6e8f.svg)](https://marc-dvci.github.io/barium-meal/)
 [![Film](https://img.shields.io/badge/film-90_s-c4302b.svg)](https://youtu.be/iJhlTHeSWME)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24753482.svg)](https://doi.org/10.5281/zenodo.24753482)
 
 **A person's device puts a different, invisible change in every stored copy of their health record, so that a read that
 skipped the access log gives itself away and names the copy it came from.**
@@ -37,7 +38,7 @@ test.
 |---|---|
 | **Novelty** | Watermarks and fingerprints name who leaked a data set. Here they test whether a person's access log is complete: the exact reading exists only behind the log, so any other number is a read without a row. The evidence is an e-value that is exact for paraphrases, rounded figures and averages, and adds up over every output of a lifetime. [Prior work](#prior-work), [method](docs/method.md#the-evidence) |
 | **A deciding experiment** | The device states how many readings each disguise can pass on before it is caught; then exactly that many are leaked. [PREREGISTRATION.md](PREREGISTRATION.md) was committed before the held-out people were opened, and [`checks.py`](src/barium/checks.py) decides. [Results](#results) |
-| **Openness** | Public from the first commit, an SPDX tag on every file, pinned dependencies, CPU only, no paid licence. One command rebuilds every result from an empty machine, [run on a GitHub runner](https://github.com/Marc-Dvci/barium-meal/actions/runs/46849606096). [Reproduce](#reproduce) |
+| **Openness** | Public from the first commit, an SPDX tag on every file, pinned dependencies, CPU only, no paid licence. One command rebuilds every result from an empty machine, [run on a GitHub runner](https://github.com/Marc-Dvci/barium-meal/actions/runs/46849606096). Releases archived on [Zenodo](https://doi.org/10.5281/zenodo.24753482) and [Software Heritage](https://archive.softwareheritage.org/browse/origin/?origin_url=https://github.com/Marc-Dvci/barium-meal). [Reproduce](#reproduce) |
 | **Relevance to health twins** | One person's record and year of wearable days. Built on the foundation's own stack: [cohort](scripts/make_data.sh) from opentwin-synthea, [log](src/barium/log.py) checked by TwinLLM's hash function, [copies](scripts/open_twin_import.py) passed through open-twin's import. |
 
 ## The question
