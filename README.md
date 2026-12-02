@@ -173,10 +173,10 @@ committed one. [Its run of 2 December 2026](https://github.com/Marc-Dvci/barium-
 minutes and gave every check, table and language-model result byte for byte as committed; every other number agrees to 15
 significant digits.
 
-The cohort is 1,000 people aged 30 to 80 from the Open Science Foundation's
-[opentwin-synthea](https://github.com/Opening-Science/opentwin-synthea) recipe (Synthea v4.0.0, pinned seeds) with a year
-of wearable days each from the same repository. A public hash of each id splits them 60/20/20 into training, development
-and held-out people.
+The cohort is 1,021 people aged 30 to 80 from the Open Science Foundation's
+[opentwin-synthea](https://github.com/Opening-Science/opentwin-synthea) recipe (Synthea v4.0.0, pinned seeds). The 952 who
+are alive at the end of the simulation also have a year of wearable days from the same repository. A public hash of each id
+splits them 60/20/20 into training, development and held-out people.
 
 `make reproduce` reads language-model answers from `cache/llm/` and calls no model. `make llm` regenerates them
 (`BARIUM_LLM=live`); one of the models, `qwen3.8-27b`, has open weights (Apache-2.0), so its answers can be regenerated on
