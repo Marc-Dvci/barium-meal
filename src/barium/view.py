@@ -24,15 +24,15 @@ from .experiment import APP_DAYS, COPIES, contents
 from .fhir import load_person
 from .keys import DeviceKey
 from .readings import Precision, readings
-from .stats import holm
+from .stats import clopper_pearson, holm, upper_bound
 from .tint import Tint
 
 ROOT = Path(__file__).resolve().parents[2]
 REPO = "https://github.com/Marc-Dvci/barium-meal"
 PAGE = "https://marc-dvci.github.io/barium-meal/"
-TITLE = "Barium Meal: every read and copy of a health twin, on record"
-LEAD = ("A person's device puts a different, invisible change in every stored copy of their health record. A read that "
-        "skipped the access log gives itself away, and the change says which copy it came from.")
+TITLE = "Barium Meal: a completeness test for a health twin's access log"
+LEAD = ("A person's device puts a different, invisible change in every stored copy of their health record. In any output "
+        "the device sees, a read that skipped the access log gives itself away, and the change says which copy it came from.")
 
 CHANNEL_LABELS = {
     "verbatim": "as they are", "converted": "units converted", "two-digits": "two digits kept", "coarser": "last digit dropped",
@@ -60,6 +60,11 @@ def ci(e: dict) -> str:
     return f"{100 * e['low']:.1f} to {100 * e['high']:.1f}%"
 
 
+def fine(e: dict) -> str:
+    """An interval for tens of thousands of replays, where one decimal would round both ends to 100%."""
+    return f"{100 * e['low']:.2f} to {100 * e['high']:.2f}%"
+
+
 class Results:
     """The results of one split, and the parts of them the page and the README use."""
 
@@ -78,6 +83,8 @@ class Results:
         self.exact = json.loads((side / "training-exposure-exact.json").read_text()) \
             if (side / "training-exposure-exact.json").exists() else None
         self.addendum = json.loads((res / "addendum.json").read_text()) if (res / "addendum.json").exists() else None
+        edge = side / "dev" / "boundaries.json"
+        self.edge = json.loads(edge.read_text())["summary"] if edge.exists() else None
         self.rows = [json.loads(line) for line in (res / "rows.jsonl").read_text().splitlines() if line.strip()]
 
     def channels(self) -> list[tuple[str, dict]]:
@@ -171,15 +178,18 @@ def lines_llm(res: Results) -> list[str]:
     if not res.llm:
         return []
     a, g = res.llm["agent"], res.llm["logged_agent"]
-    out = [(f"An agent ({a['model']}) read a copy off the log and wrote it up in prose for a doctor. The device caught "
-           f"{a['caught']} of {a['runs']} write-ups and named the copy in {a['named_exactly']}. The same agent writing from "
-           f"logged reads raised {g['alarms_first_output']} alarms in {g['runs']} write-ups.")]
+    out = [(f"An agent ({a['model']}) read a copy off the log and wrote it up in prose for a doctor, once for each of "
+           f"{a['runs']} people. The device caught {a['caught']} of {a['runs']} write-ups (95% interval {ci(a)}) and named the "
+           f"copy in {a['named_exactly']}. The same agent writing from logged reads raised {g['alarms_first_output']} alarms in "
+           f"{g['runs']} write-ups.")]
     if res.llm["washers"]:
         each = ", ".join(f"{m} {w['caught']} of {w['runs']} (median change {w['median_distortion']:.2f})"
                          for m, w in res.llm["washers"].items())
-        size = next(iter(res.llm["washers"].values()))["readings_each"]
-        out.append(f"Language models were told exactly how the marks work and asked to rewrite {size:,.0f} readings so that nobody "
-                   f"could tell their copy, changing each by at most half the person's own variation. Caught: {each}.")
+        first = next(iter(res.llm["washers"].values()))
+        out.append(f"Language models were told exactly how the marks work and asked to rewrite {first['readings_each']:,.0f} "
+                   f"readings of each of {first['runs']} people so that nobody could tell their copy, changing each by at most "
+                   f"half the person's own variation. Caught: {each}; each 20 of 20 has a 95% interval of "
+                   f"{ci(first)}.")
     return out
 
 
@@ -276,6 +286,93 @@ def secondary(res: Results) -> list[dict]:
     return out
 
 
+def _sum(entries) -> tuple[int, int]:
+    entries = list(entries)
+    return sum(e["caught"] for e in entries), sum(e["replays"] for e in entries)
+
+
+def _within(edge: dict) -> list[str]:
+    """The disguises whose change stays within the limit when the reader takes the least-marked readings first."""
+    return [n for n, e in edge["least_marked"].items() if e["change_median"] is not None and e["change_median"] <= USABLE]
+
+
+def lines_edge(res: Results, markdown: bool = True) -> list[str]:
+    """The readers of the threat model's edge, on the development people, in one paragraph."""
+    s = res.edge
+    if not s:
+        return []
+    cert = s["certificate"]
+    fresh = _sum(c["fresh"] for c in cert.values())
+    same, stated = sum(c["certified_same_size"] for c in cert.values()), sum(c["people"] for c in cert.values())
+    within = _within(s)
+    least = _sum(s["least_marked"][n]["at_1000"] for n in within)
+    known = _sum(s["known"][k] for k in s["known"] if not k.endswith("certified+same") and not k.endswith(" 0"))
+    three = _sum(s["pooled"][k] for k in ("3 mean", "3 midrange"))
+    log = s["logged"]
+    where = ("(`scripts/boundaries.py`, [threat model](docs/threat-model.md#the-claim-defined-against-these-readers))"
+             if markdown else "(scripts/boundaries.py)")
+    return [(f"On the {s['people']} development people {where}, fresh replays caught {fresh[0]:,} of {fresh[1]:,} readers "
+             f"at the sizes the registered rule states, and the rule with a guarantee keeps the same size for {same:,} of "
+             f"{stated:,} certificates and moves the rest one step up. At 1,000 readings, readers within the limit are "
+             f"caught{' in every replay' if all(x[0] == x[1] for x in (least, known, three)) else ''}: taking the "
+             f"least-marked readings first, {least[0]:,} of {least[1]:,} over "
+             f"{len(within)} disguises; mixing 250 or 1,000 true values known from elsewhere into readings from a copy, "
+             f"{known[0]:,} of {known[1]:,}; three copies averaged or written as the middle of their values, {three[0]:,} of "
+             f"{three[1]:,}. Exact values from logged reads, passed on: {log['alarms_first_output']} alarms in "
+             f"{log['replays']:,} replays.")]
+
+
+EDGE_LABELS = {"mean": "averaged", "midrange": "middle of lowest and highest"}
+
+
+def edge_block(res: Results) -> str:
+    """The threat model's table of readers at the edge, from results/dev/boundaries.json."""
+    s = res.edge
+    if not s:
+        return ""
+    lines = ["The certificate, for a reader that takes its readings at random:", "",
+             ("| Disguise | registered size (median) | caught in 400 fresh replays at that size | people whose exact bound "
+             "reaches 95% | size with a guarantee (median) | same size as registered |"), "|---|---:|---:|---:|---:|---:|"]
+    for name, c in s["certificate"].items():
+        fr = c["fresh"]
+        lines.append(f"| {CHANNEL_LABELS[name]} | {num(c['registered_median'])} | {fr['caught']:,} of {fr['replays']:,} "
+                     f"({pct(fr['rate'], 1)}) | {c['fresh_bound_reaches_target']} of {c['people']} | {num(c['certified_median'])} "
+                     f"| {c['certified_same_size']} of {c['people']} |")
+    lines += ["", ("A reader that takes the least-marked readings first. Rates at 1,000 readings count the people with at least "
+                   "1,000 marked readings, 200 replays each:"), "",
+              ("| Disguise | size with a guarantee (median) | people certified within 1,000 | caught at 1,000 | 95% interval | "
+              "change at 1,000 (median) |"), "|---|---:|---:|---:|---:|---:|"]
+    for name, c in s["least_marked"].items():
+        a = c["at_1000"]
+        size = num(c["certified_median"]) if c["certified_median"] else "above 2,400"
+        lines.append(f"| {CHANNEL_LABELS[name]} | {size} | {c['certified_within_1000']} of {c['people']} | {a['caught']:,} of "
+                     f"{a['replays']:,} | {fine(a)} | {c['change_median']:.2f} |")
+    lines += ["", ("Readings from a copy mixed with true values known from elsewhere, and pooled copies, 200 replays per "
+                   "person:"), "", "| Reader | people | caught | 95% interval | change (median) |", "|---|---:|---:|---:|---:|"]
+
+    def order(key: str) -> tuple:
+        name, extra = key.split(" ", 1)
+        return (name != "verbatim", extra == "certified+same", int(extra) if extra.isdigit() else 0)
+
+    for key in sorted(s["known"], key=order):
+        c = s["known"][key]
+        name, extra = key.split(" ", 1)
+        if extra == "certified+same":
+            label = f"{CHANNEL_LABELS[name]}: the size with a guarantee from the copy, and as many known values"
+        else:
+            label = f"{CHANNEL_LABELS[name]}: 1,000 from the copy, {int(extra):,} known values"
+        lines.append(f"| {label} | {c['people']} | {c['caught']:,} of {c['replays']:,} | {fine(c)} | {c['change_median']:.2f} |")
+    for key, c in s["pooled"].items():
+        holders, rule = key.split(" ")
+        lines.append(f"| {holders} copies {EDGE_LABELS[rule]}, 1,000 readings | {c['people']} | {c['caught']:,} of "
+                     f"{c['replays']:,} | {fine(c)} | {c['change_median']:.2f} |")
+    log = s["logged"]
+    lines += ["", (f"Exact values from logged reads, every marked reading of a person passed on: {log['alarms_first_output']} "
+                   f"alarms at the first-output bar and {log['copies_named']} copies named in {log['replays']:,} replays over "
+                   f"{log['people']} people (exact 95% bound on the alarm rate: {pct(log['alarm_rate_upper_95'], 2)}).")]
+    return "\n".join(lines)
+
+
 def addendum_note(res: Results) -> str:
     """What was computed after the run, in one paragraph."""
     if not res.addendum:
@@ -283,12 +380,13 @@ def addendum_note(res: Results) -> str:
     x, w = res.addendum["p8_exact"], res.addendum["without_the_person_opened_in_development"]
     failing = [c["id"] for c in w["checks"] if not c["holds"]]
     without = "every primary check holds" if not failing else "the checks that fail are " + ", ".join(failing)
-    return (f"Computed after the run, in `results/{res.split}/addendum.json`: every decoy that was read surfaced, and at a share "
-            f"of one half {x['caught']['0.50']} people were caught where {x['expected']['0.50']} were expected. The registered "
-            "code of P8 judges that gap with a normal approximation. The exact Poisson-binomial probability is "
-            f"{x['p_values']['0.50']:.3f}, which Holm's correction {'rejects' if x['rejected_after_holm'] else 'does not reject'}. "
-            "P8 is reported as the registered code decided. One held-out person had been the record of the unit tests during "
-            f"development; without that person, {without}." + _token_note(res))
+    return ("The registered verdict stands: P8 fails. Two analyses computed after the run, in "
+            f"`results/{res.split}/addendum.json`, are exploratory and change no verdict. At a share of one half, "
+            f"{x['caught']['0.50']} people were caught where {x['expected']['0.50']} were expected; the registered code of P8 "
+            "judges that gap with a normal approximation, and the exact Poisson-binomial probability is "
+            f"{x['p_values']['0.50']:.3f}, which Holm's correction would {'reject' if x['rejected_after_holm'] else 'not reject'}. "
+            "One held-out person had been the record of the unit tests during development; without that person, "
+            f"{without}." + _token_note(res))
 
 
 def _token_note(res: Results) -> str:
@@ -354,28 +452,29 @@ their device can tell. The page runs the same statistics as the code, on one rec
 number that carries a copy's marks and has no row is a read that skipped the log.</dd>
 <dt>Which copy</dt><dd>Each copy carries its own marks, so the evidence names the copy. A copy the person deleted and that
 still speaks was not deleted.</dd>
-<dt>Pooled copies</dt><dd>Two holders who average or mix their copies still carry half of each copy's marks, and both are named.</dd>
+<dt>Pooled copies</dt><dd>Holders who average or mix their copies still carry a share of each copy's marks, so the device
+names at least one of them, and the decoy visits they share name both.</dd>
 <dt>How much</dt><dd>The share of a copy's marked readings that surfaced, with an interval.</dd>
 <dt>Trained on me</dt><dd>A true but meaningless label in everything sent to a provider. A model trained on it ranks the
 person's label above others like it.</dd></dl>""")
 
     out.append(f"""<h2>What escaping costs</h2>
-<p>A reader that knows the method can round, convert, average or add noise. Each disguise only slows it down, and the price
-is the data: every disguise that keeps the readings within the desirable limit of laboratory noise is caught within
-{num(m_in)} readings, {num(m_in / f['per_day'])} days of a wearable. The noisiest one tested changes them by {d_past:.2f} of the
-person's own variation, past that limit, and is caught within {num(m_past)}.</p>
+<p>A reader that knows the method can round, convert, average or add noise. Each disguise tested slows it down, and the
+price is the data: every disguise tested that keeps the readings within the desirable limit of laboratory noise is caught
+within {num(m_in)} readings, {num(m_in / f['per_day'])} days of a wearable. The noisiest one tested changes them by
+{d_past:.2f} of the person's own variation, past that limit, and is caught within {num(m_past)}.</p>
 <figure>{escape_chart(res)}<figcaption>Median over {f['people']} people the method had never seen, in full copies, with the
-quartiles. Each number is stated by the person's device before the test, at the bar for output number 100,000 of a
-lifetime and one false alarm per thousand lifetimes.</figcaption></figure>
+quartiles. Each number is the person's device's own estimate, stated before the test, at the bar for output number
+100,000 of a lifetime and one false alarm per thousand lifetimes.</figcaption></figure>
 <div class="scroll"><table class="results"><thead><tr><th>What the reader does</th><th class="n">Change</th>
-<th class="n">Readings stated</th><th class="n">Caught at that number</th><th class="n">Rate stated</th>
+<th class="n">Readings stated</th><th class="n">Caught at that number</th><th class="n">Rate in the replays</th>
 <th class="n">Innocent copies named</th></tr></thead><tbody>""")
     for row in channel_rows(res):
         out.append("<tr>" + f"<td>{e(row[0])}</td>" + "".join(f"<td class='n'>{e(c)}</td>" for c in row[1:]) + "</tr>")
     out.append("</tbody></table></div>")
 
-    out.append(f"""<div class="big"><div><b>{f['caught']:,} of {f['attacks']:,}</b><span>disguised leaks caught, each at exactly the number
-of readings the person's device had stated</span></div>
+    out.append(f"""<div class="big"><div><b>{f['caught']:,} of {f['attacks']:,}</b><span>disguised leaks caught ({len(res.channels())} disguises,
+{f['people']} people), each at exactly the number of readings the person's device had stated</span></div>
 <div><b>{f['named']:,} of {f['whole']:,}</b><span>whole copies that surfaced, named</span></div>
 <div><b>{f['alarms']} in {f['outputs']:,}</b><span>false alarms in outputs written from logged reads</span></div>
 <div><b>{pct(f['washer'], 1)}</b><span>of the marks recovered by a washer trained on {res.verdict['washer']['trained_on']['people']} other people</span></div></div>""")
@@ -391,7 +490,8 @@ of readings the person's device had stated</span></div>
     out.append("</tbody></table></div>")
     for title, lines in (("Language models as readers", lines_llm(res)), ("Real wearables", lines_real(res)),
                          ("The foundation's own import", lines_import(res)),
-                         ("Deletion on a real FHIR server", lines_hapi(res)), ("Trained on me", lines_training(res))):
+                         ("Deletion on a real FHIR server", lines_hapi(res)), ("Trained on me", lines_training(res)),
+                         ("Readers at the edge", lines_edge(res, markdown=False))):
         if lines:
             out.append(f"<h3>{title}</h3>" + "".join(f"<p>{e(line)}</p>" for line in lines))
 
@@ -446,16 +546,20 @@ def readme_block(res: Results) -> str:
     lines = [
         (f"Preregistered in [PREREGISTRATION.md](PREREGISTRATION.md) and run once on {f['people']} held-out people "
         f"({f['readings']:,} readings, {f['visits']:,} visits). Every threshold is the one for output number 100,000 of a "
-        "lifetime, at one false alarm per thousand lifetimes."), "",
-        ("| What the reader does | change made* | readings the certificate states | caught at that number | rate stated | "
-        "innocent copies named |"), "|---|---:|---:|---:|---:|---:|",
+        "lifetime, at one false alarm per thousand lifetimes. The certificate of this run is the registered estimate: the "
+        "smallest number of readings at which 97 of 100 replays were caught."), "",
+        ("| What the reader does | change made* | readings the certificate states | caught at that number | rate in the "
+        "replays | innocent copies named |"), "|---|---:|---:|---:|---:|---:|",
     ]
     for row in channel_rows(res):
         lines.append("| " + " | ".join(row) + " |")
-    lines += ["", ("\\* root mean square change against the true readings, in units of the person's own reading-to-reading "
-              "variation. The desirable limit for laboratory imprecision is 0.5."), "",
+    lo, hi = clopper_pearson(f["caught"], f["attacks"])
+    lines += ["", ("\\* root mean square change against the true readings, over the readings of one output, in units of the "
+              "person's own reading-to-reading variation. The desirable limit for laboratory imprecision is 0.5."), "",
+              (f"Over the {len(res.channels())} disguises, {f['caught']:,} of {f['attacks']:,} leaks were caught at the number "
+               f"the certificate stated (95% interval {100 * lo:.1f} to {100 * hi:.1f}%), each disguise once per person."), "",
               "![Readings a reader can take before it is caught, against how much it changes them](docs/figures/escape.png)", "",
-              (f"In a full copy, every disguise within that limit is caught within {num(m_in)} readings "
+              (f"In a full copy, every disguise tested within that limit is caught within {num(m_in)} readings "
                f"({num(m_in / f['per_day'])} days of a wearable; change {d_in:.2f}). The noisiest one tested changes the readings by "
                f"{d_past:.2f}, past the limit, and is caught within {num(m_past)}."), "",
               "| What surfaced | people | caught | 95% interval | right copy named |", "|---|---:|---:|---:|---:|"]
@@ -464,7 +568,10 @@ def readme_block(res: Results) -> str:
             r = res.paths[key]
             lines.append(f"| {label} | {r['people']} | {r['caught']} | {ci(r)} | {r['correct']} |")
     lines += ["", (f"- **False alarms:** {f['alarms']} tint alarms and {f['decoy_alarms']} decoy findings in {f['outputs']:,} outputs "
-              f"written from logged reads; {f['innocent']} innocent copies named in {f['leaks']:,} leaks."),
+              f"written from logged reads (exact 95% bound on the rate per output: {pct(upper_bound(f['alarms'], f['outputs']), 3)}); "
+              f"{f['innocent']} innocent copies named in {f['leaks']:,} leaks (bound: {pct(upper_bound(f['innocent'], f['leaks']), 2)}). "
+              "By construction the bar of output number 100,000 names an innocent copy with probability at most 10^-13 per "
+              "leak ([method](docs/method.md#a-lifetime))."),
               (f"- **Washing:** a gradient-boosted model trained on {v['washer']['trained_on']['readings']:,} tinted readings of "
               f"{v['washer']['trained_on']['people']} other people recovers {pct(f['washer'], 1)} of the variance of the marks."),
               (f"- **Cost to the person:** {num(f['marked'])} of {num(f['measured'])} measurements carry a mark (median); shifts spread "
@@ -473,7 +580,8 @@ def readme_block(res: Results) -> str:
               f"{v['decoy_classifier']['auc']:.3f} ({v['decoy_classifier']['low']:.3f} to {v['decoy_classifier']['high']:.3f}), "
               "so the certificate rests on the tint and the decoys cover readers that pass on words only.")]
     for title, rows in (("Language models", lines_llm(res)), ("Real wearables", lines_real(res)), ("Import", lines_import(res)),
-                        ("Deletion", lines_hapi(res)), ("Training", lines_training(res))):
+                        ("Deletion", lines_hapi(res)), ("Training", lines_training(res)),
+                        ("Readers at the edge", lines_edge(res))):
         if rows:
             lines.append(f"- **{title}:** " + " ".join(rows))
     primary, extra = v["checks"], secondary(res)
@@ -548,6 +656,13 @@ def main() -> None:
         head, rest = text.split(start, 1)
         text = head + start + "\n" + readme_block(res) + "\n" + end + rest.split(end, 1)[1]
         readme.write_text(text, encoding="utf-8", newline="\n")
+    threats = ROOT / "docs" / "threat-model.md"
+    text = threats.read_text(encoding="utf-8")
+    start, end = "<!-- boundaries:start -->", "<!-- boundaries:end -->"
+    if res.edge and start in text:
+        head, rest = text.split(start, 1)
+        text = head + start + "\n" + edge_block(res) + "\n" + end + rest.split(end, 1)[1]
+        threats.write_text(text, encoding="utf-8", newline="\n")
     print(site / "index.html")
 
 

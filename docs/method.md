@@ -104,19 +104,58 @@ the probability that any copy is ever named without having been read is at most 
 The bar grows with the logarithm of *k*: from 9.4 nats for the first output to 31.7 for output number 100,000, five a day
 for 55 years. All rates are reported at the second bar.
 
+Two error rates follow from these bars, and each has its own test. At the bar of output number 100,000, one output names
+a copy that was not read with probability at most `a / (k (k + 1))`, about 10^-13: in a run of a million leaks, one
+innocent copy named has a probability below 10^-7, so a single one refutes the method's validity. At the bar of a first
+output, an output written from logged reads raises an alarm with probability at most `a / 2`; check P4 counts these
+alarms against the 99th percentile of that rate. Zero events in a finite run bound a rate without proving it is zero: 0
+innocent copies in 4,208 leaks puts the rate below 0.07% (exact one-sided 95% bound), and the 10^-13 comes from the
+construction above.
+
 ## The certificate
 
 For each disguise, the device states in advance how many readings a reader can take before it is caught with probability
-95% (`channels.Certificate`). It draws moves at random on the person's own readings, applies the disguise, scores the
-result, and takes the smallest number of readings for which at least 97% of 100 replays pass the bar of output number
-100,000, so that the stated 95% survives the sampling error of the replays. The experiment then leaks exactly that number once and records whether the reader was caught.
+95% (`channels.Certificate`). It draws moves at random on the person's own readings, applies the disguise, and scores the
+result at the bar of output number 100,000. Two rules turn these replays into a number.
+
+1. The rule of the preregistered run (`Certificate.predict`) takes the smallest size at which at least 97 of 100 replays
+   pass the bar. It estimates where the catch probability reaches 95%. It does not bound it: 97 of 100 gives an exact
+   one-sided 95% lower bound of 92.4%, and the search looks at several sizes. The held-out run tested the estimate across
+   people: check P1 leaks exactly that size once per person and disguise.
+2. The rule with a guarantee (`Certificate.certify`) confirms the size the search proposes with 400 replays that were
+   not used to choose it, and states the size only when their exact one-sided lower bound (Clopper-Pearson) reaches 95%.
+   Otherwise it moves to the next size and confirms again. Confirmation number *s* uses the error `0.05 / 2^s`, so the
+   chance that a stated size is caught less often than 95% stays below 5% over every step. The funded run states this
+   certificate.
+
+Both rules assume by default that the reader takes its readings at random. With `pick="least-marked"` the replays give
+the reader the device's own plan: it takes first the readings whose marks carry the least information, `q log(2K + 1)`.
+`scripts/boundaries.py` runs both rules, for both readers, on the development people (`results/dev/boundaries.json`).
 
 The eight disguises of one copy are: as they are; units converted; two significant digits; last printed digit dropped;
 uniform noise 1, 2, 3 and 4 times as wide as the moves. Two more pool copies: two holders average theirs, or take each
-reading from one of theirs at random.
+reading from one of theirs at random. `scripts/boundaries.py` adds pools of three, four and six copies, averaged or
+written as the middle of their lowest and highest value.
 
-**Change made by the reader** is the root mean square difference from the true readings, in units of `s_c`. At 0.5 the
-readings are at the desirable limit of laboratory imprecision.
+## What the claim counts
+
+The question and the certificate count readings in one way, defined here once.
+
+- **Readings.** Marked readings: readings the tint moves, a median of 1,938 of the 3,092 measurements of a held-out
+  person. Survey scores, oxygen saturation and readings whose move would be large next to their own size carry no move;
+  decoy visits cover a reader that passes on visits.
+- **From the copy.** A reading counts when the value written came from the copy. The reader may also write values it
+  knows from elsewhere, the laboratory that measured them or a logged read. Those values carry no information about any
+  copy's moves, so they name no copy, and the evidence from the readings that did come from the copy still counts.
+- **Chosen by the reader.** The reader chooses which readings to pass on, at random or the least-marked first.
+- **Change made by the reader.** The root mean square difference between what the reader writes and the true readings,
+  over the readings of one output, in units of the person's own variation `s_c`, code by code. The limit of 0.5 applies
+  to each output of each person; at 0.5 the readings are at the desirable limit of laboratory imprecision.
+- **Pooled copies.** Holders who combine copies, up to three in the question: two in the preregistered run, two to six
+  in `scripts/boundaries.py`. A pool is caught when at least one of its copies is named.
+- **Seen by the device.** The device judges the outputs that reach it: its own answers and exports, its recorded
+  outgoing requests, the exports of holders, a server's history, a file the person finds. Completeness is tested on that
+  evidence, as an audit tests it on the evidence it samples.
 
 ## Washing
 

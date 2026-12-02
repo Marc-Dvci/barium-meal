@@ -57,6 +57,17 @@ def unseen_share(scores: Sequence[float], labels: Sequence[int], s: float = 1.0,
     return best / n if n else 0.0
 
 
+def lower_bound(x: int, n: int, level: float = 0.05) -> float:
+    """Exact one-sided lower confidence bound (Clopper-Pearson) for a proportion: below it with probability at most
+    `level`."""
+    return 0.0 if x == 0 else float(sps.beta.ppf(level, x, n - x + 1))
+
+
+def upper_bound(x: int, n: int, level: float = 0.05) -> float:
+    """Exact one-sided upper confidence bound for a proportion, so that 0 of n stays below it with probability 1 - level."""
+    return 1.0 if x == n else float(sps.beta.ppf(1 - level, x + 1, n - x))
+
+
 def clopper_pearson(x: int, n: int, confidence: float = 0.95) -> tuple[float, float]:
     """Exact two-sided interval for a proportion."""
     alpha = 1 - confidence

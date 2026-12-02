@@ -7,7 +7,7 @@ number of decimals it prints and the conversion it applied. Distortion is measur
 reading-to-reading variation, so that 0.5 is the desirable limit for laboratory imprecision (half the within-person
 variation) and 0.25 the optimum one.
 
-`Certificate` predicts, before anything is leaked, how many readings a reader using a channel can take before the
+`Certificate` states, before anything is leaked, how many readings a reader using a channel can take before the
 device catches it: it replays the channel on the person's own readings under fresh random keys.
 """
 
@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from .evidence import CONVERSIONS, EPS, LIFETIME_OUTPUTS, QUANTA, Witness, _logmeanexp, log_ratios, threshold
+from .stats import lower_bound
 
 # Decimals a converted value is usually printed with.
 _CONVERTED_DECIMALS = {"kg": 1, "cm": 1, "Cel": 1, "mm[Hg]": 1, "mg/dL": 2, "g/dL": 0}
@@ -129,6 +130,29 @@ def pool_pick(seen, src, pick, rng):
     return _plain(seen[np.arange(len(seen)), rng.integers(0, 2, size=len(seen))], src.places[pick])
 
 
+def pool_midrange(seen, src, pick, rng):
+    """Several holders write the middle of the lowest and highest value their copies hold, the best estimate of the true
+    value when the moves are uniform."""
+    return _plain((seen.min(axis=1) + seen.max(axis=1)) / 2, src.places[pick])
+
+
+def known_values(share: float, channel):
+    """A reader that knows the true value of a share of the readings from another source (the laboratory that measured
+    them, or a logged read) writes those as they are and passes the rest through `channel`. Each reading is known with
+    probability `share`, so that `share=0.5` of 2,000 readings is about 1,000 from the copy and 1,000 known."""
+
+    def written(seen, src, pick, rng):
+        out = channel(seen, src, pick, rng)
+        known = rng.random(len(pick)) < share
+        places = src.places[pick][known]
+        out.v[known] = np.round(src.x[pick][known] * 10.0**places) / 10.0**places
+        out.decimals[known], out.slope[known], out.offset[known] = places, 1.0, 0.0
+        return out
+
+    written.__doc__ = f"Writes {share:.0%} of the readings at their true value, known from elsewhere."
+    return written
+
+
 CHANNELS = {
     "verbatim": verbatim,
     "converted": converted,
@@ -170,10 +194,24 @@ SIZES = (3, 4, 5, 6, 8, 10, 12, 15, 19, 24, 30, 38, 48, 60, 75, 95, 120, 150, 19
          1200, 1500, 1900, 2400)
 
 
+TARGET = 0.95  # the catch probability a certificate states
+LEVEL = 0.05  # the chance that a size stated by `Certificate.certify` is caught less often than TARGET
+CONFIRM = 400  # fresh replays behind each confirmation
+
+
 @dataclass
 class Certificate:
-    """The number of readings after which each channel is caught with probability 95%, predicted from the person's own
-    readings. The replays have to reach 97%, so that the stated 95% survives their own sampling error."""
+    """How many readings each channel can pass on before the device catches it, from the person's own readings.
+
+    Two rules. `predict` is the rule of the preregistered run: the smallest size at which at least 97 of 100 replays
+    pass the bar. It estimates where the catch probability reaches 95%; it does not bound it. `certify` states a size
+    with a guarantee: replays that were not used to choose the size put an exact one-sided lower bound on the catch
+    probability, and a size is stated only when that bound reaches 95%. The chance that a size stated by `certify` is
+    caught less often than 95% is at most 5%.
+
+    Both rules assume, by default, that the reader takes its readings at random. With `pick="least-marked"` the reader
+    takes the readings whose marks carry the least information first, as a reader that knew the device's plan would.
+    """
 
     source: Source
     copies: int
@@ -181,32 +219,77 @@ class Certificate:
     trials: int = 100
     confidence: float = 0.97
     power: dict[str, dict[int, float]] = field(default_factory=dict)
+    bounds: dict[str, dict[int, tuple[int, int, float]]] = field(default_factory=dict)
 
     def predict(self, name: str, channel, rng: np.random.Generator, k: int = LIFETIME_OUTPUTS,
-                holders: int = 1) -> int | None:
-        """The smallest size at which the predicted catch rate reaches the confidence. With several holders, the
-        rate counts the runs where at least one of them is named."""
+                holders: int = 1, pick: str = "random") -> int | None:
+        """The registered rule: the smallest size at which the replayed catch rate reaches the confidence. With several
+        holders, the rate counts the runs where at least one of them is named."""
         bar = threshold(k) + np.log(self.copies)
         power = self.power.setdefault(name, {})
         sizes = [m for m in self.sizes if m <= len(self.source)]
         lo, hi = 0, len(sizes)  # sizes[hi:] are known to reach the confidence
         while lo < hi:
             mid = (lo + hi) // 2
-            power[sizes[mid]] = self._rate(channel, sizes[mid], bar, rng, holders)
+            power[sizes[mid]] = self._rate(channel, sizes[mid], bar, rng, holders, pick=pick)
             if power[sizes[mid]] >= self.confidence:
                 hi = mid
             else:
                 lo = mid + 1
         return sizes[lo] if lo < len(sizes) else None
 
-    def _rate(self, channel, m: int, bar: float, rng: np.random.Generator, holders: int) -> float:
+    def bound(self, name: str, channel, m: int, rng: np.random.Generator, k: int = LIFETIME_OUTPUTS, holders: int = 1,
+              trials: int = CONFIRM, level: float = LEVEL, pick: str = "random") -> float:
+        """Fresh replays at size m: the exact one-sided lower bound, at `level`, of the probability that a reader taking m
+        readings is caught."""
+        bar = threshold(k) + np.log(self.copies)
+        caught = round(self._rate(channel, m, bar, rng, holders, trials, pick) * trials)
+        low = lower_bound(caught, trials, level)
+        self.bounds.setdefault(name, {})[m] = (caught, trials, low)
+        return low
+
+    def certify(self, name: str, channel, rng: np.random.Generator, k: int = LIFETIME_OUTPUTS, holders: int = 1,
+                start: int | None = None, pick: str = "random") -> int | None:
+        """The smallest size that fresh replays confirm. The registered search (or `start`) proposes a size; replays
+        confirm it or move to the next size. Confirmation number s uses the error LEVEL / 2**s, so that over every step
+        the chance of stating a size caught less often than TARGET stays below LEVEL."""
+        if start is None:
+            start = self.predict(name, channel, rng, k, holders, pick)
+        if start is None:
+            return None
+        sizes = [m for m in self.sizes if start <= m <= len(self.source)]
+        for s, m in enumerate(sizes, 1):
+            if self.bound(name, channel, m, rng, k, holders, level=LEVEL / 2**s, pick=pick) >= TARGET:
+                return m
+        return None
+
+    def least_marked(self) -> np.ndarray:
+        """The readings in order of the information their marks carry, least first: share * log(2K + 1)."""
+        return np.argsort(self.source.share * np.log(2 * self.source.k + 1), kind="stable")
+
+    def replay(self, channel, m: int, rng: np.random.Generator, holders: int = 1, trials: int | None = None,
+               pick: str = "random") -> tuple[np.ndarray, np.ndarray]:
+        """`trials` readers that each take m readings under fresh keys: the log e-value of each reader's copy (the
+        highest of the holders' copies), shape (trials, holders), and the change each reader made."""
         src = self.source
-        pick = np.concatenate([rng.choice(len(src), size=m, replace=False) for _ in range(self.trials)])
-        span = src.k[pick][:, None]
-        t = rng.integers(0, 2 * span + 1, size=(len(pick), holders)) - span
-        t = t * (rng.random(t.shape) < src.share[pick][:, None])
-        seen = src.x[pick][:, None] + t * src.ulp[pick][:, None]
-        written = channel(seen[:, 0] if holders == 1 else seen, src, pick, rng)
-        groups = np.repeat(np.arange(self.trials), m)
-        e = log_e(written, src, pick, t, groups, self.trials).max(axis=1)
-        return float(np.mean(e >= bar))
+        trials = trials or self.trials
+        if pick == "least-marked":
+            chosen = np.tile(self.least_marked()[:m], trials)
+        else:
+            chosen = np.concatenate([rng.choice(len(src), size=m, replace=False) for _ in range(trials)])
+        span = src.k[chosen][:, None]
+        t = rng.integers(0, 2 * span + 1, size=(len(chosen), holders)) - span
+        t = t * (rng.random(t.shape) < src.share[chosen][:, None])
+        seen = src.x[chosen][:, None] + t * src.ulp[chosen][:, None]
+        written = channel(seen[:, 0] if holders == 1 else seen, src, chosen, rng)
+        groups = np.repeat(np.arange(trials), m)
+        back = (written.v - written.offset) / written.slope
+        spread = np.where(src.spread[chosen] > 0, src.spread[chosen], np.nan)
+        square = np.nan_to_num(((back - src.x[chosen]) / spread) ** 2)
+        change = np.sqrt(np.bincount(groups, square, trials) / np.maximum(np.bincount(groups, np.isfinite(spread), trials), 1))
+        return log_e(written, src, chosen, t, groups, trials), change
+
+    def _rate(self, channel, m: int, bar: float, rng: np.random.Generator, holders: int, trials: int | None = None,
+              pick: str = "random") -> float:
+        e, _ = self.replay(channel, m, rng, holders, trials, pick)
+        return float(np.mean(e.max(axis=1) >= bar))

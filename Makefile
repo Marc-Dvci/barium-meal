@@ -4,7 +4,7 @@
 WORK ?= work
 STORE ?= $(WORK)/store
 
-.PHONY: setup demo serve data reproduce rebuild dev test lint hapi llm import train real page
+.PHONY: setup demo serve data reproduce rebuild dev test lint hapi llm import train real page boundaries
 
 setup:
 	uv sync --frozen
@@ -54,3 +54,7 @@ real:
 
 page:
 	uv run python -m barium.view --store $(STORE) --split heldout
+
+# The certificate's own error and the readers at the edge of the threat model, on the development people.
+boundaries:
+	uv run python scripts/boundaries.py --store $(STORE)
