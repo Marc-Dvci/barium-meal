@@ -3,7 +3,7 @@
 
 [project]
 name = "barium-meal"
-version = "1.0.0"
+version = "1.0.1"
 description = "Keyed changes in every copy of a health record, so that a read off the log gives itself away"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
