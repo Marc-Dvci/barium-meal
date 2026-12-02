@@ -15,7 +15,6 @@ could be removed; a shift drawn at random below the person's own variation leave
 from __future__ import annotations
 
 import os
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import lightgbm as lgb
@@ -26,6 +25,7 @@ from ..fhir import Person, load_person, parse_time
 from ..keys import DeviceKey
 from ..readings import Precision, readings
 from ..tint import BMI, HDL, HEIGHT, LDL, TOTAL, TRIGLYCERIDES, WEIGHT, Tint
+from .gbdt import process_pool
 
 WORKERS = int(os.environ.get("BARIUM_WORKERS", "5"))
 # The same analyte reported under two codes (blood and serum panels).
@@ -133,7 +133,7 @@ def _labelled(path: Path, seed: str, daily_days: int | None) -> pd.DataFrame:
 def labelled(paths: list[Path], seed: str, daily_days: int | None = 60) -> pd.DataFrame:
     """Features and true shifts (relative to their reach) of one copy per person."""
     n = len(paths)
-    with ProcessPoolExecutor(max_workers=WORKERS) as pool:
+    with process_pool() as pool:
         return pd.concat(list(pool.map(_labelled, paths, [seed] * n, [daily_days] * n, chunksize=8)),
                          ignore_index=True)
 

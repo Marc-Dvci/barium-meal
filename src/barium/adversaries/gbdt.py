@@ -9,6 +9,7 @@ a new copy. This is the strongest position a reader can be in without the device
 from __future__ import annotations
 
 import json
+import multiprocessing
 import os
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
@@ -24,6 +25,14 @@ from ..keys import DeviceKey
 from .features import unit_features
 
 WORKERS = int(os.environ.get("BARIUM_WORKERS", "5"))
+
+
+def process_pool() -> ProcessPoolExecutor:
+    """Worker processes started as fresh interpreters on every system, as Windows starts them.
+
+    A worker forked on Linux from a process that has already trained with LightGBM's OpenMP threads waits forever at
+    its first multithreaded call, and the main process trains before every pool that scores."""
+    return ProcessPoolExecutor(max_workers=WORKERS, mp_context=multiprocessing.get_context("spawn"))
 
 
 def decoy_count(n_units: int, rate: float, rng: np.random.Generator) -> int:
@@ -57,7 +66,7 @@ def booster_scorer(model_path: str):
     def score(copy, uid: str) -> float:
         feats = unit_features(copy, only={uid})
         row = feats.loc[[uid]].reindex(columns=columns)
-        return float(booster.predict(row)[0])
+        return float(booster.predict(row, num_threads=1)[0])
 
     return score
 
@@ -89,7 +98,7 @@ def labelled_copies(paths: list[Path], key_seed: str, rate: float, scope: str = 
     n = len(paths)
     if WORKERS <= 1:
         return pd.concat([labelled_copy(p, key_seed, rate, scope, scorer_path) for p in paths])
-    with ProcessPoolExecutor(max_workers=WORKERS) as pool:
+    with process_pool() as pool:
         parts = list(pool.map(labelled_copy, paths, [key_seed] * n, [rate] * n, [scope] * n,
                               [scorer_path] * n, chunksize=4))
     return pd.concat(parts)

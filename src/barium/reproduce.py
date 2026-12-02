@@ -20,7 +20,6 @@ import json
 import os
 import time
 from collections import defaultdict
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import lightgbm as lgb
@@ -28,7 +27,7 @@ import numpy as np
 
 from .adversaries import wash
 from .adversaries.features import unit_features
-from .adversaries.gbdt import WORKERS, booster_scorer, fit, labelled_copies
+from .adversaries.gbdt import booster_scorer, fit, labelled_copies, process_pool
 from .checks import evaluate
 from .experiment import load_gaps, run_person
 from .stats import auc_with_interval, clopper_pearson
@@ -159,8 +158,8 @@ def main() -> None:
 
     rows: list[dict] = []
     units = n_readings = skipped = 0
-    with ProcessPoolExecutor(max_workers=WORKERS) as pool:
-        futures = [pool.submit(_run_one, str(p), f"{args.split}-paths", args.rate, gaps, scorer, adversary_path,
+    with process_pool() as pool:
+        futures =[pool.submit(_run_one, str(p), f"{args.split}-paths", args.rate, gaps, scorer, adversary_path,
                                washer_path) for p in test]
         for n, f in enumerate(futures):
             res = f.result()
