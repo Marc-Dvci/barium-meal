@@ -115,8 +115,10 @@ own visits. They cover a reader that throws every number away.</p>
 <a href="https://github.com/Marc-Dvci/barium-meal/blob/main/docs/threat-model.md">docs/threat-model.md</a>.</p>
 <h2>Run it</h2><pre><code>git clone https://github.com/Marc-Dvci/barium-meal && cd barium-meal
 uv sync --frozen
-make demo        # one person, two minutes, no data to build
+make demo        # one person, six copies, a minute, no data to build
 make data        # rebuilds the cohort from the Open Science Foundation's opentwin-synthea recipe
 make reproduce   # every number on this page</code></pre>
+<p>From an empty machine, one command in Docker builds the cohort and every result. On a GitHub runner it
+<a href="https://github.com/Marc-Dvci/barium-meal/actions/runs/46849606096">gave every check and table on this page byte for byte</a>, in 34 minutes.</p>
 <p class="note">Code <a href="https://github.com/Marc-Dvci/barium-meal">github.com/Marc-Dvci/barium-meal</a>, Apache-2.0. Texts CC BY 4.0, data CC0 1.0.</p>
 </main></body></html>

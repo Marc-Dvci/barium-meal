@@ -427,9 +427,11 @@ own visits. They cover a reader that throws every number away.</p>
 <a href="{REPO}/blob/main/docs/threat-model.md">docs/threat-model.md</a>.</p>
 <h2>Run it</h2><pre><code>git clone {REPO} && cd barium-meal
 uv sync --frozen
-make demo        # one person, two minutes, no data to build
+make demo        # one person, six copies, a minute, no data to build
 make data        # rebuilds the cohort from the Open Science Foundation's opentwin-synthea recipe
 make reproduce   # every number on this page</code></pre>
+<p>From an empty machine, one command in Docker builds the cohort and every result. On a GitHub runner it
+<a href="{REPO}/actions/runs/46849606096">gave every check and table on this page byte for byte</a>, in 34 minutes.</p>
 <p class="note">Code <a href="{REPO}">{REPO.removeprefix('https://')}</a>, Apache-2.0. Texts CC BY 4.0, data CC0 1.0.</p>
 </main></body></html>
 """)

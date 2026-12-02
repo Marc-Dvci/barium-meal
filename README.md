@@ -36,7 +36,7 @@ test.
 |---|---|
 | **Novelty** | Watermarks and fingerprints name who leaked a data set. Here they test whether a person's access log is complete: the exact reading exists only behind the log, so any other number is a read without a row. The evidence is an e-value that is exact for paraphrases, rounded figures and averages, and adds up over every output of a lifetime. [Prior work](#prior-work), [method](docs/method.md#the-evidence) |
 | **A deciding experiment** | The device states how many readings each disguise can pass on before it is caught; then exactly that many are leaked. [PREREGISTRATION.md](PREREGISTRATION.md) was committed before the held-out people were opened, and [`checks.py`](src/barium/checks.py) decides. [Results](#results) |
-| **Openness** | Public from the first commit, an SPDX tag on every file, pinned dependencies, CPU only, no paid licence. [Reproduce](#reproduce) |
+| **Openness** | Public from the first commit, an SPDX tag on every file, pinned dependencies, CPU only, no paid licence. One command rebuilds every result from an empty machine, [run on a GitHub runner](https://github.com/Marc-Dvci/barium-meal/actions/runs/46849606096). [Reproduce](#reproduce) |
 | **Relevance to health twins** | One person's record and year of wearable days. Built on the foundation's own stack: [cohort](scripts/make_data.sh) from opentwin-synthea, [log](src/barium/log.py) checked by TwinLLM's hash function, [copies](scripts/open_twin_import.py) passed through open-twin's import. |
 
 ## The question
@@ -167,6 +167,11 @@ From an empty machine, one command in Docker builds the cohort and every result:
 ```bash
 docker build -t barium-meal . && docker run --rm -v "$PWD/out:/app/out" barium-meal make rebuild
 ```
+
+The [rebuild workflow](.github/workflows/rebuild.yml) runs this on a GitHub runner and compares the result with the
+committed one. [Its run of 2 December 2026](https://github.com/Marc-Dvci/barium-meal/actions/runs/46849606096) took 34
+minutes and gave every check, table and language-model result byte for byte as committed; every other number agrees to 15
+significant digits.
 
 The cohort is 1,000 people aged 30 to 80 from the Open Science Foundation's
 [opentwin-synthea](https://github.com/Opening-Science/opentwin-synthea) recipe (Synthea v4.0.0, pinned seeds) with a year
