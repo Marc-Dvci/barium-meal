@@ -9,6 +9,7 @@ SPDX-License-Identifier: CC-BY-4.0
 [![Licence: Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-blue.svg)](LICENSE)
 [![REUSE](https://img.shields.io/badge/REUSE-compliant-green.svg)](REUSE.toml)
 [![Live page](https://img.shields.io/badge/live-try_to_steal_a_record-0b6e8f.svg)](https://marc-dvci.github.io/barium-meal/)
+[![Film](https://img.shields.io/badge/film-90_s-c4302b.svg)](https://youtu.be/iJhlTHeSWME)
 
 **A person's device puts a different, invisible change in every stored copy of their health record, so that a read that
 skipped the access log gives itself away and names the copy it came from.**
